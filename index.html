@@ -15,7 +15,7 @@
 html,body{margin:0;height:100%}
 body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
 .ph{position:relative;width:390px;max-width:100vw;height:min(844px,100dvh);background:#fff;border:1px solid #DDD;border-radius:28px;overflow:hidden;color:#111;font-size:14px;line-height:1.4}
-@media (max-width:430px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}body{display:block;min-height:0}.ph{position:fixed;inset:0;width:100%;max-width:none;height:auto;border:0;border-radius:0}}
+@media (max-width:430px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}body{display:block;min-height:0}.ph{position:fixed;inset:0;width:100%;max-width:none;height:auto;border:0;border-radius:0;overflow:visible;background:#E8E8E8}#map{position:fixed;left:0;right:0;top:0;bottom:auto;height:100vh;height:100lvh;min-height:100%}html,body{background:#E8E8E8}}
 #map{position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;background:#F6F6F6}
 .leaflet-container{font:inherit}
 #scr{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 100px;z-index:1;background:#fff}
@@ -694,7 +694,7 @@ document.addEventListener('input',function(e){var z=e.target.closest&&e.target.c
 document.addEventListener('change',async function(e){var z=e.target.closest&&e.target.closest('[data-dzphoto]');if(!z||!z.files[0])return;var k=z.dataset.dzphoto,d=dzTarget(k);if(!d)return;
 try{var r=await analyzePhoto(z.files[0]);Object.assign(d.look,r);d.look.marks=r.patch===1?['eyeL']:r.patch===2?['blaze']:[];delete d.look.patch;toast('Character made from your photo. Adjust it below if you like.')}catch(err){toast('Could not read that photo')}
 if(k==='ed')render();else renderOnb()});
-window.addEventListener('resize',function(){if(S.map)S.map.invalidateSize();if(S.obMap)S.obMap.invalidateSize()});
+window.addEventListener('orientationchange',function(){setTimeout(function(){if(S.map)S.map.invalidateSize()},300)});window.addEventListener('resize',function(){if(S.map)S.map.invalidateSize();if(S.obMap)S.obMap.invalidateSize()});
 window.addEventListener('pagehide',function(){if(S.walking)sb.from('live_locations').delete().eq('user_id',S.uid)});
 (async function(){var r=await sb.auth.getSession();if(r.data.session)await enter(r.data.session.user);else showAuth()})();
 </script>
