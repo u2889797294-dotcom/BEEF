@@ -200,7 +200,7 @@ h+='<div class="err">'+esc(o.err)+'</div><div style="display:flex;gap:8px;margin
 if(k==='place'){var copts='<option value="">Choose a country</option>';COUNTRIES().forEach(function(c){copts+='<option value="'+c.c+'"'+(o.country===c.c?' selected':'')+'>'+esc(c.n)+'</option>'});
 h+='<h2>Where do you live?</h2><p class="g" style="margin:4px 0 0">Choose your country, then narrow it down. Only your friends can see your home.</p><select class="in" data-ob="country" aria-label="Country">'+copts+'</select><input class="in" data-ob="region" placeholder="County or state (fylke)" value="'+esc(o.region)+'" autocomplete="off"><input class="in" data-ob="city" placeholder="City or town" value="'+esc(o.city)+'" autocomplete="off"><input class="in" data-ob="street" placeholder="Street and number" value="'+esc(o.street)+'" autocomplete="off"><button class="bt w" style="margin-top:10px" data-oact="search"><i class="ti ti-search" aria-hidden="true"></i>Find this address</button><div class="g" id="obfound" style="margin-top:8px;min-height:18px"></div><div id="obmap" style="height:260px;border-radius:14px;overflow:hidden;margin-top:6px;border:1px solid #E6E6E6"></div><button class="bt out w" style="margin-top:10px" data-oact="here"><i class="ti ti-current-location" aria-hidden="true"></i>Use my location</button><div class="g" id="obstat" style="margin-top:8px">'+(o.loc?'Home is set. Tap the map to move it.':'Fill in what you know and tap Find, or tap the map.')+'</div><div class="err" id="oberr">'+esc(o.err)+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="bt out w" data-oact="back">Back</button><button class="bt w" id="obfin" data-oact="finish"'+(o.loc?'':' disabled')+'>Finish</button></div>'}
 onbEl.innerHTML=h;onbEl.scrollTop=sc;
-if(k==='place')setTimeout(initObMap,0)}
+if(k==='place'){setTimeout(initObMap,0);showCands()}}
 function initObMap(){var o=S.OB;S.obMap=L.map('obmap',{attributionControl:false}).setView(o.loc?[o.loc.lat,o.loc.lng]:(S.pos?[S.pos.lat,S.pos.lng]:[30,10]),o.loc||S.pos?14:2);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(S.obMap);
 L.control.attribution({prefix:false}).addAttribution('&copy; OpenStreetMap contributors').addTo(S.obMap);
@@ -212,17 +212,37 @@ if(S.obMarker)S.obMarker.setLatLng([lat,lng]);else S.obMarker=L.marker([lat,lng]
 if(zoom)S.obMap.setView([lat,lng],15);
 var b=document.getElementById('obfin');if(b)b.disabled=false;var s=document.getElementById('obstat');if(s)s.textContent='Home is set. You can tap the map to move it.'}
 async function nom(params){var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&'+params,{headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('http');return r.json()}
+function norm(t){return String(t||'').toLowerCase().replace(/ø/g,'o').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function lev(a,b){if(a===b)return 0;var m=a.length,n=b.length;if(!m||!n)return m+n;var p=[],i,j;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){var c=[i];for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function tokHit(t,toks){if(/^\d+[a-z]?$/.test(t))return toks.indexOf(t)>=0;for(var i=0;i<toks.length;i++){var w=toks[i];if(w===t||(t.length>3&&(w.indexOf(t)===0||t.indexOf(w)===0&&w.length>3)))return true;var d=lev(t,w);if(d<=(t.length>6?2:t.length>3?1:0))return true}return false}
+async function photon(q,cc){var r=await fetch('https://photon.komoot.io/api/?lang=en&limit=8&q='+encodeURIComponent(q));if(!r.ok)throw new Error('http');var j=await r.json();
+return (j.features||[]).filter(function(f){return !cc||(f.properties.countrycode||'').toUpperCase()===cc}).map(function(f){var p=f.properties,line=p.street?p.street+(p.housenumber?' '+p.housenumber:''):'';
+var lab=[p.name&&p.name!==p.street?p.name:'',line,p.district,p.city||p.town||p.village,p.state,p.country].filter(function(x,i,a){return x&&a.indexOf(x)===i}).join(', ');
+return {lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],label:lab,hn:p.housenumber||'',street:p.street||''}})}
+async function nomC(params){var j=await nom(params);return j.map(function(x){var a=x.address||{};return {lat:+x.lat,lng:+x.lon,label:x.display_name,hn:a.house_number||'',street:a.road||''}})}
 async function obSearch(){var o=S.OB,er=document.getElementById('oberr'),fd=document.getElementById('obfound');er.textContent='';
 if(!o.country){er.textContent='Choose a country first.';return}
-var cn=countryName(o.country),reg=(o.region||'').trim(),city=(o.city||'').trim(),st=(o.street||'').trim(),zoom=st?17:city?13:reg?8:5;fd.textContent='Searching…';
-try{var q=new URLSearchParams();q.set('country',cn);if(reg)q.set('state',reg);if(city)q.set('city',city);if(st)q.set('street',st);
-var j=await nom(q.toString());
-if(!j.length&&(st||city)){var free=[st,city,reg,cn].filter(Boolean).join(', ');j=await nom('countrycodes='+o.country.toLowerCase()+'&q='+encodeURIComponent(free))}
-if(!j.length&&reg){var free2=[st,city,cn].filter(Boolean).join(', ');if(free2!==cn)j=await nom('countrycodes='+o.country.toLowerCase()+'&q='+encodeURIComponent(free2))}
-if(!j.length&&!st&&!city&&!reg)j=await nom('q='+encodeURIComponent(cn));
-if(!j.length){fd.textContent='';er.textContent='Could not find that. Check the spelling, remove the street number, or tap the map.';return}
-var lat=+j[0].lat,lng=+j[0].lon;fd.textContent='Found: '+j[0].display_name;S.obMap.setView([lat,lng],zoom);setObLoc(lat,lng,false)}
-catch(e){fd.textContent='';er.textContent='Search is not available right now. Tap the map instead.'}}
+var cn=countryName(o.country),cc=o.country,reg=(o.region||'').trim(),city=(o.city||'').trim(),st=(o.street||'').trim(),stNo=st.replace(/\b\d+[a-z]?\b/gi,'').replace(/\s+/g,' ').trim();
+fd.textContent='Searching…';o.cands=[];o.sel=0;o.note='';
+var qs=[[st,city,reg,cn],[stNo,city,cn],[st,city],[city,reg,cn],[city,cn],[reg,cn]].map(function(a){return a.filter(Boolean).join(', ')}).filter(function(q,i,a){return q&&q!==cn&&a.indexOf(q)===i}).slice(0,4);
+var all=[];
+for(var i=0;i<qs.length&&all.length<5;i++){try{all=all.concat(await photon(qs[i],cc))}catch(e){}}
+try{var sp=new URLSearchParams();sp.set('country',cn);if(reg)sp.set('state',reg);if(city)sp.set('city',city);if(st)sp.set('street',st);all=all.concat(await nomC(sp.toString()))}catch(e){}
+if(!all.length&&qs.length){try{all=await nomC('countrycodes='+cc.toLowerCase()+'&q='+encodeURIComponent(qs[0]))}catch(e){}}
+if(!all.length){try{all=await nomC('q='+encodeURIComponent(cn))}catch(e){}}
+if(!all.length){fd.textContent='';er.textContent='Could not find anything. Check your internet connection or tap the map.';return}
+var want=norm([st,city,reg].join(' ')).split(' ').filter(Boolean),seen={},scored=[];
+all.forEach(function(c){var k=c.lat.toFixed(4)+','+c.lng.toFixed(4);if(seen[k])return;seen[k]=1;var toks=norm(c.label+' '+c.street+' '+c.hn).split(' '),hit=0;want.forEach(function(t){if(tokHit(t,toks))hit++});
+c.score=(want.length?hit/want.length:0)+(c.hn&&/\d/.test(st)?.3:0)+(c.street?.1:0);c.z=c.hn?18:c.street?16:(city?13:reg?9:5);scored.push(c)});
+scored.sort(function(a,b){return b.score-a.score});o.cands=scored.slice(0,5);
+var t=o.cands[0],hasNo=/\d/.test(st);
+if(st&&!t.hn&&hasNo)o.note='I could not find that exact house number, so this is the closest match. Check the pin and move it if needed.';
+else if(st&&!t.street)o.note='I found the area but not the street. Check the pin and move it if needed.';
+else if(t.score<.6)o.note='Not a perfect match. Pick the one that looks right, or tap the map.';
+S.obMap.setView([t.lat,t.lng],t.z);setObLoc(t.lat,t.lng,false);showCands()}
+function showCands(){var o=S.OB,fd=document.getElementById('obfound');if(!fd||!o||!o.cands||!o.cands.length)return;
+var h=(o.note?'<div style="color:#111;margin-bottom:6px">'+esc(o.note)+'</div>':'')+'<div style="font-weight:700;color:#111">Did you mean:</div>';
+o.cands.forEach(function(c,i){h+='<button type="button" data-oact="pick" data-i="'+i+'" style="display:block;width:100%;text-align:left;margin-top:6px;padding:10px 12px;border-radius:10px;border:1.5px solid '+(o.sel===i?'#D6001C':'#E6E6E6')+';background:'+(o.sel===i?'#FCEBED':'#fff')+';color:#111;font:inherit;font-size:13px;cursor:pointer">'+esc(c.label)+'</button>'});fd.innerHTML=h}
 async function obNext(){var o=S.OB,k=o.steps[o.i];o.err='';
 if(k==='pw'){if(o.pw1.length<6){o.err='Password must be at least 6 characters.';return renderOnb()}if(o.pw1!==o.pw2){o.err='The passwords do not match.';return renderOnb()}
 var r=await sb.auth.updateUser({password:o.pw1});if(r.error){o.err=r.error.message;return renderOnb()}
@@ -244,6 +264,7 @@ if(a==='next')return obNext();if(a==='back'){o.i--;o.err='';return renderOnb()}
 if(a==='inc'){if(o.dogs.length<10)o.dogs.push(newDog());return renderOnb()}
 if(a==='dec'){if(o.dogs.length>1)o.dogs.pop();return renderOnb()}
 if(a==='ear'){o.dogs[+t.dataset.i].ear=+t.dataset.v;return renderOnb()}
+if(a==='pick'){var c=o.cands&&o.cands[+t.dataset.i];if(c){o.sel=+t.dataset.i;S.obMap.setView([c.lat,c.lng],c.z);setObLoc(c.lat,c.lng,false);showCands()}return}
 if(a==='search')return obSearch();
 if(a==='here'){askLocation().then(function(p){if(p){S.obMap.setView([p.lat,p.lng],16);setObLoc(p.lat,p.lng,false)}else document.getElementById('oberr').textContent='Location is off. Allow it in your browser settings, search, or tap the map.'});return}
 if(a==='finish')return obFinish()});
