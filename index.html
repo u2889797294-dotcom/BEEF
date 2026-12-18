@@ -113,21 +113,30 @@ function logoBlock(){return '<div style="display:flex;align-items:center;gap:10p
 function swatches(cur,spot,act,size){var h='<div style="display:flex;gap:8px;margin-top:8px">';EARS.forEach(function(c,i){h+='<button type="button" data-oact="'+act+'" data-v="'+i+'" data-act="'+(act==='ed-ear'?'ear':'')+'" aria-label="Ear colour '+(i+1)+'" style="padding:3px;background:#fff;border:2px solid '+(cur===i?'#D6001C':'#E6E6E6')+';border-radius:12px;cursor:pointer">'+dog(i,spot,size)+'</button>'});return h+'</div>'}
 
 /* ---------- login / sign up ---------- */
-function showAuth(){var m=S.authMode==='signup';authEl.style.display='flex';
-authEl.innerHTML=logoBlock()+'<p class="g" style="text-align:center;margin:0 0 18px">A social app for dogs</p><div style="font-weight:700;font-size:20px;color:#111">'+(m?'Create your account':'Log in')+'</div><input class="in" id="au" autocapitalize="none" autocorrect="off" autocomplete="username" placeholder="'+(m?'Choose a username':'Username or email')+'" value="'+esc(S.f.au||'')+'"><input class="in" id="ap" type="password" autocomplete="'+(m?'new-password':'current-password')+'" placeholder="'+(m?'Choose a password':'Password')+'"><div class="err" id="aerr"></div><button class="bt w" id="ago" style="margin-top:6px">'+(m?'Continue':'Log in')+'</button><div class="g" style="text-align:center;margin:12px 0">or</div><button class="bt out w" id="agoogle"><i class="ti ti-brand-google" aria-hidden="true"></i>'+(m?'Sign up with Google':'Continue with Google')+'</button><button id="aswap" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;height:40px">'+(m?'I already have an account':'Create an account')+'</button>';
-document.getElementById('ago').onclick=doAuth;document.getElementById('agoogle').onclick=googleAuth;
-document.getElementById('aswap').onclick=function(){S.f.au=document.getElementById('au').value;S.authMode=m?'login':'signup';showAuth()};
-document.getElementById('ap').onkeydown=function(e){if(e.key==='Enter')doAuth()}}
-async function doAuth(){var m=S.authMode==='signup',raw=document.getElementById('au').value.trim().toLowerCase().replace(/^@/,''),p=document.getElementById('ap').value,er=document.getElementById('aerr'),b=document.getElementById('ago');S.f.au=raw;er.textContent='';
+function showAuth(){var m=S.authMode==='signup',st=S.as||1,u=S.f.au||'';authEl.style.display='flex';
+var h=logoBlock()+'<p class="g" style="text-align:center;margin:0 0 18px">A social app for dogs</p><div class="dots" style="justify-content:center;margin-bottom:14px"><b class="on"></b><b class="'+(st===2?'on':'')+'"></b></div>';
+if(st===1){h+='<div style="font-weight:700;font-size:20px;color:#111">'+(m?'Pick a username':'Welcome back')+'</div><p class="g" style="margin:2px 0 0">'+(m?'Friends find you with this. Letters, numbers and underscores.':'Enter your username or email.')+'</p><input class="in" id="au" autocapitalize="none" autocorrect="off" autocomplete="username" placeholder="'+(m?'Username':'Username or email')+'" value="'+esc(u)+'"><div class="err" id="aerr"></div><button class="bt w" id="anext" style="margin-top:6px">Next</button><div class="g" style="text-align:center;margin:12px 0">or</div><button class="bt out w" id="agoogle"><i class="ti ti-brand-google" aria-hidden="true"></i>'+(m?'Sign up with Google':'Continue with Google')+'</button><button id="aswap" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;height:40px">'+(m?'I already have an account':'Create an account')+'</button>'}
+else{h+='<div style="font-weight:700;font-size:20px;color:#111">'+(m?'Create a password':'Enter your password')+'</div><p class="g" style="margin:2px 0 0">For <b style="color:#111">'+esc(u)+'</b></p><input class="in" id="ap" type="password" autocomplete="'+(m?'new-password':'current-password')+'" placeholder="'+(m?'Password (at least 6 characters)':'Password')+'">'+(m?'<input class="in" id="ap2" type="password" autocomplete="new-password" placeholder="Repeat the password">':'')+'<div class="err" id="aerr"></div><button class="bt w" id="ago" style="margin-top:6px">'+(m?'Create account':'Log in')+'</button><button id="aback" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;height:40px">Back</button>'}
+authEl.innerHTML=h;
+if(st===1){document.getElementById('anext').onclick=authNext;document.getElementById('agoogle').onclick=googleAuth;
+document.getElementById('aswap').onclick=function(){S.authMode=m?'login':'signup';S.as=1;showAuth()};
+document.getElementById('au').onkeydown=function(e){if(e.key==='Enter')authNext()}}
+else{document.getElementById('ago').onclick=doAuth;document.getElementById('aback').onclick=function(){S.as=1;showAuth()};
+document.getElementById('ap').onkeydown=function(e){if(e.key==='Enter'&&!document.getElementById('ap2'))doAuth()};
+var p2=document.getElementById('ap2');if(p2)p2.onkeydown=function(e){if(e.key==='Enter')doAuth()}}}
+function authNext(){var m=S.authMode==='signup',raw=document.getElementById('au').value.trim().toLowerCase().replace(/^@/,''),er=document.getElementById('aerr');S.f.au=raw;
 if(m&&!/^[a-z0-9_]{3,20}$/.test(raw)){er.textContent='Username: 3 to 20 letters, numbers or underscores.';return}
 if(!m&&!raw){er.textContent='Enter your username or email.';return}
+S.as=2;showAuth();setTimeout(function(){var p=document.getElementById('ap');if(p)p.focus()},50)}
+async function doAuth(){var m=S.authMode==='signup',raw=S.f.au,p=document.getElementById('ap').value,p2=document.getElementById('ap2'),er=document.getElementById('aerr'),b=document.getElementById('ago');er.textContent='';
 if(p.length<6){er.textContent='Password must be at least 6 characters.';return}
+if(m&&p2&&p2.value!==p){er.textContent='The passwords do not match.';return}
 b.disabled=true;b.textContent='One moment…';
 try{if(m){var r=await sb.rpc('beef_signup',{p_username:raw,p_password:p});if(r.error)throw r.error}
 var email=raw.indexOf('@')>=0?raw:raw+'@users.beef.app';
 var s=await sb.auth.signInWithPassword({email:email,password:p});if(s.error)throw s.error;
 authEl.style.display='none';await enter(s.data.user)}
-catch(e){var msg=e.message||'Something went wrong';if(/invalid login/i.test(msg))msg='Wrong username or password.';er.textContent=msg;b.disabled=false;b.textContent=m?'Continue':'Log in'}}
+catch(e){var msg=e.message||'Something went wrong';if(/invalid login/i.test(msg))msg='Wrong username or password.';if(/already|duplicate|taken/i.test(msg)&&m){msg='That username is taken. Go back and pick another.'}er.textContent=msg;b.disabled=false;b.textContent=m?'Create account':'Log in'}}
 async function googleAuth(){var er=document.getElementById('aerr');er.textContent='';
 if(location.protocol==='file:'){er.textContent='Google login needs BEEF to be opened from its web address (https), not from a file.';return}
 var r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(r.error)er.textContent=/provider is not enabled/i.test(r.error.message)?'Google login is not switched on yet.':r.error.message}
@@ -155,7 +164,7 @@ function initObMap(){var o=S.OB;S.obMap=L.map('obmap',{attributionControl:false}
 L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20}).addTo(S.obMap);
 L.control.attribution({prefix:false}).addAttribution('&copy; OpenStreetMap &copy; CARTO').addTo(S.obMap);
 if(o.loc)setObLoc(o.loc.lat,o.loc.lng,false);
-S.obMap.on('click',function(e){setObLoc(e.latlng.lat,e.latlng.lng,false)})}
+S.obMap.on('click',function(e){setObLoc(e.latlng.lat,e.latlng.lng,false)});[100,400,1000].forEach(function(t){setTimeout(function(){if(S.obMap)S.obMap.invalidateSize()},t)})}
 function setObLoc(lat,lng,zoom){var o=S.OB;o.loc={lat:lat,lng:lng};
 var ic=L.divIcon({className:'',html:'<div class="mk"><svg width="40" height="50" viewBox="0 0 64 80"><path d="M32 78C32 78 8 50 8 30a24 24 0 0 1 48 0c0 20-24 48-24 48Z" fill="#D6001C"/><circle cx="32" cy="30" r="15" fill="#fff"/><path d="M24 31l8-7 8 7v8h-5v-5h-6v5h-5Z" fill="#D6001C"/></svg></div>',iconSize:[0,0],iconAnchor:[0,0]});
 if(S.obMarker)S.obMarker.setLatLng([lat,lng]);else S.obMarker=L.marker([lat,lng],{icon:ic,interactive:false}).addTo(S.obMap);
@@ -201,7 +210,7 @@ if(!S.me.onboarded){startOnboarding();return}
 await startApp()}
 async function startApp(){if(S.started){return}S.started=true;authEl.style.display='none';onbEl.style.display='none';
 initMap();await loadAll();var h=S.homes[S.uid];if(h)S.map.setView([h.lat,h.lng],15);
-subscribe();render();renderMarkers();
+subscribe();render();renderMarkers();[100,500,1500].forEach(function(t){setTimeout(function(){S.map.invalidateSize()},t)});
 askLocation().then(function(){if(S.me.walking)resumeWalk()});
 setInterval(function(){if(S.uid&&!document.hidden)refreshAll()},20000)}
 
@@ -434,6 +443,7 @@ ph.addEventListener('input',function(e){var d=e.target.dataset;if(!d)return;if(d
 ph.addEventListener('change',function(e){if(e.target.id==='vf'&&e.target.files[0]){S.pop={file:e.target.files[0]};render()}
 if(e.target.id==='pf'&&e.target.files[0]&&S.pdraft){S.pdraft.file=e.target.files[0];render()}});
 document.querySelectorAll('.tb').forEach(function(b){b.addEventListener('click',async function(){S.tab=b.dataset.tab;S.sub=null;S.panel=null;S.postPick=false;S.pdraftHide=false;render();if(S.tab==='dog'||S.tab==='profile'){await loadClips();render()}if(S.tab==='friends'){await loadSocial();render()}})});
+window.addEventListener('resize',function(){if(S.map)S.map.invalidateSize();if(S.obMap)S.obMap.invalidateSize()});
 window.addEventListener('pagehide',function(){if(S.walking)sb.from('live_locations').delete().eq('user_id',S.uid)});
 (async function(){var r=await sb.auth.getSession();if(r.data.session)await enter(r.data.session.user);else showAuth()})();
 </script>
