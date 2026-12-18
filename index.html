@@ -64,6 +64,7 @@ body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 .step{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .dots{display:flex;gap:6px}.dots b{width:22px;height:5px;border-radius:3px;background:#EEE}.dots b.on{background:#D6001C}
 .leaflet-control-attribution{font-size:10px!important}
+.leaflet-tile-pane{filter:grayscale(1) brightness(1.07) contrast(.92)}
 </style>
 </head>
 <body>
@@ -161,8 +162,8 @@ if(k==='place'){h+='<h2>Where do you live?</h2><p class="g" style="margin:4px 0 
 onbEl.innerHTML=h;
 if(k==='place')setTimeout(initObMap,0)}
 function initObMap(){var o=S.OB;S.obMap=L.map('obmap',{attributionControl:false}).setView(o.loc?[o.loc.lat,o.loc.lng]:(S.pos?[S.pos.lat,S.pos.lng]:[30,10]),o.loc||S.pos?14:2);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20}).addTo(S.obMap);
-L.control.attribution({prefix:false}).addAttribution('&copy; OpenStreetMap &copy; CARTO').addTo(S.obMap);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(S.obMap);
+L.control.attribution({prefix:false}).addAttribution('&copy; OpenStreetMap contributors').addTo(S.obMap);
 if(o.loc)setObLoc(o.loc.lat,o.loc.lng,false);
 S.obMap.on('click',function(e){setObLoc(e.latlng.lat,e.latlng.lng,false)});[100,400,1000].forEach(function(t){setTimeout(function(){if(S.obMap)S.obMap.invalidateSize()},t)})}
 function setObLoc(lat,lng,zoom){var o=S.OB;o.loc={lat:lat,lng:lng};
@@ -245,8 +246,8 @@ function debounce(f,ms){var t;return function(){clearTimeout(t);t=setTimeout(f,m
 /* ---------- map ---------- */
 function initMap(){if(S.map)return;
 S.map=L.map('map',{zoomControl:false,worldCopyJump:true,minZoom:2,maxZoom:19,attributionControl:false}).setView([25,10],2);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20}).addTo(S.map);
-L.control.attribution({position:'topright',prefix:false}).addAttribution('&copy; OpenStreetMap &copy; CARTO').addTo(S.map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(S.map);
+L.control.attribution({position:'topright',prefix:false}).addAttribution('&copy; OpenStreetMap contributors').addTo(S.map);
 S.layer=L.layerGroup().addTo(S.map);
 S.map.on('click',function(e){
 if(S.pickHome){S.pendingHome={lat:e.latlng.lat,lng:e.latlng.lng};renderMarkers();render()}
@@ -333,7 +334,7 @@ h+='<div style="margin-top:14px"><div style="position:relative;aspect-ratio:4/5;
 return h}
 function menuScr(){if(S.sub==='walkers')return walkersScr();
 var back='<button data-act="back" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;padding:0;margin-bottom:10px">Back</button>';
-if(S.sub&&S.sub.indexOf('info:')===0){var t=S.sub.slice(5),x={Contact:'Questions, ideas or trouble with the app? Write to [your contact email].',Privacy:'Your friends can see your dogs\' home, your map posts for 24 hours, and, only while you are walking, where you are. Nobody else can. Videos you post are visible to your friends.',Help:'Set your home when you sign up, and change it any time from your profile. Tap Start walking in your profile when you head out, so friends can follow. Add friends by username in the Friends tab. Use New post on the map to leave a note or photo for your friends.','About BEEF':'A social app for dogs, their people and the neighbours who walk them. Map data &copy; OpenStreetMap contributors, &copy; CARTO.'};
+if(S.sub&&S.sub.indexOf('info:')===0){var t=S.sub.slice(5),x={Contact:'Questions, ideas or trouble with the app? Write to [your contact email].',Privacy:'Your friends can see your dogs\' home, your map posts for 24 hours, and, only while you are walking, where you are. Nobody else can. Videos you post are visible to your friends.',Help:'Set your home when you sign up, and change it any time from your profile. Tap Start walking in your profile when you head out, so friends can follow. Add friends by username in the Friends tab. Use New post on the map to leave a note or photo for your friends.','About BEEF':'A social app for dogs, their people and the neighbours who walk them. Map data &copy; OpenStreetMap contributors.'};
 if(t==='Settings')return back+head('Settings')+'<div style="margin-top:12px"><div class="card"><div style="flex:1"><div class="nm">Location</div><div class="g">'+({granted:'Allowed',denied:'Blocked in your browser',unknown:'Not asked yet',error:'Could not get your position',unsupported:'Not supported here'}[S.loc])+'</div></div><button class="bt out sm" data-act="askLoc">Check</button></div><button class="bt out w" style="margin-top:10px" data-act="homeHereNow">Set my home to where I am now</button><button class="bt out w" style="margin-top:10px" data-act="changeHome">Change home on the map</button></div>';
 return back+head(t)+'<p style="color:#5C5C5C;margin-top:12px">'+x[t]+'</p>'}
 var h=head('Menu','Signed in as @'+esc(S.me.username))+'<div style="margin-top:12px">',items=[['Dog walkers','ti-paw','walkers'],['Contact','ti-mail','info:Contact'],['Settings','ti-settings','info:Settings'],['My dogs','ti-dog','goprofile'],['Privacy','ti-lock','info:Privacy'],['Help','ti-help-circle','info:Help'],['About BEEF','ti-info-circle','info:About BEEF']];
