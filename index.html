@@ -257,7 +257,14 @@ function netErr(){return '<div class="g" style="padding:8px 2px">The map search 
 async function jget(url){var c=new AbortController(),t=setTimeout(function(){c.abort()},8000);try{var r=await fetch(url,{signal:c.signal,headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function phRaw(q,extra){return (await jget('https://photon.komoot.io/api/?lang=en&limit=15&q='+encodeURIComponent(q)+(extra||''))).features||[]}
 var OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-async function overpass(q){var last;for(var i=0;i<OVP.length;i++){var c=new AbortController(),t=setTimeout(function(){c.abort()},22000);try{var r=await fetch(OVP[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});if(!r.ok)throw new Error('http '+r.status);var j=await r.json();if(j.remark&&!(j.elements&&j.elements.length)&&/error|timed out|out of memory/i.test(j.remark))throw new Error('overpass');return j}catch(e){last=e}finally{clearTimeout(t)}}throw last||new Error('overpass')}
+function overpass(q){return new Promise(function(resolve,reject){var next=0,done=false,fails=0,errs=[],ctrls=[],timer=null;
+function start(){if(done||next>=OVP.length)return;var u=OVP[next++],c=new AbortController(),t=setTimeout(function(){c.abort()},25000);ctrls.push(c);clearTimeout(timer);timer=setTimeout(start,4000);
+fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal})
+.then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+.then(function(j){if(j.remark&&!(j.elements&&j.elements.length)&&/error|timed out|out of memory/i.test(j.remark))throw new Error('server busy');if(done)return;done=true;clearTimeout(timer);ctrls.forEach(function(x){try{x.abort()}catch(e){}});resolve(j)})
+.catch(function(e){if(done)return;errs.push(e&&e.name==='AbortError'?'timeout':(e&&e.message)||'network');fails++;if(fails>=OVP.length){done=true;clearTimeout(timer);reject(new Error(errs.join(', ')))}else start()})
+.then(function(){clearTimeout(t)})}
+start()})}
 function lsGet(k){try{var v=window.localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
 function lsSet(k,v){try{window.localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function lsIdx(k,v){lsSet(k,v);var ks=lsGet('beef_idx_keys')||[];if(ks.indexOf(k)<0)ks.push(k);while(ks.length>5){try{window.localStorage.removeItem(ks.shift())}catch(e){ks.shift()}}lsSet('beef_idx_keys',ks)}
@@ -274,7 +281,7 @@ all=j2.filter(function(x){return x.category==='boundary'||x.category==='place'})
 var out=[];all.forEach(function(it){it.K=mkKey(it.name);it.s=sScore(Q,it.K)*it.w;var dup=null;out.forEach(function(x){if(!dup&&x.K.c===it.K.c&&dist(x,it)<8000)dup=x});if(dup){if(it.s>dup.s)out[out.indexOf(dup)]=it;return}out.push(it)});
 out.sort(function(a,b){return b.s-a.s});return out}
 async function streetProviders(q,o,cc){var pl=o.pl,out=[],failed=0,bias='&lat='+pl.lat+'&lon='+pl.lng;
-try{var fs=await phRaw(q+' '+pl.name,bias);if(fs.length<4)fs=fs.concat(await phRaw(q,bias));fs.forEach(function(f){var p=f.properties,c=ft(f),nm=p.type==='street'?p.name:p.street;if(!nm||(p.countrycode||'').toUpperCase()!==cc||dist(pl,c)>30000)return;out.push({name:nm,sub:lbl([p.district||p.city||p.town||p.village,p.state]),lat:c.lat,lng:c.lng,r:0})})}catch(e){failed++}
+try{var fs=await phRaw(q+' '+pl.name,bias+'&osm_tag=highway');if(fs.length<4)fs=fs.concat(await phRaw(q,bias+'&osm_tag=highway'));if(fs.length<2)fs=fs.concat(await phRaw(q+' '+pl.name,bias));fs.forEach(function(f){var p=f.properties,c=ft(f),nm=p.type==='street'?p.name:p.street;if(!nm||(p.countrycode||'').toUpperCase()!==cc||dist(pl,c)>30000)return;out.push({name:nm,sub:lbl([p.district||p.city||p.town||p.village,p.state]),lat:c.lat,lng:c.lng,r:0})})}catch(e){failed++}
 if(!out.length){try{var vb=[pl.lng-.4,pl.lat+.25,pl.lng+.4,pl.lat-.25].join(','),j=await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=en&bounded=1&viewbox='+vb+'&countrycodes='+cc.toLowerCase()+'&q='+encodeURIComponent(q));j.forEach(function(x){var a=x.address||{},nm=a.road||(x.category==='highway'?x.name:'');if(!nm)return;out.push({name:nm,sub:lbl([a.suburb||a.city_district||a.village||a.town||a.city,a.county]),lat:+x.lat,lng:+x.lon,r:0})})}catch(e){failed++}}
 if(!out.length&&failed>=2)throw new Error('all failed');return out}
 function aggregateStreets(els,pl){var by={};els.forEach(function(e){var nm=e.tags&&e.tags.name,c=e.center;if(!nm||!c)return;(by[nm]=by[nm]||[]).push([c.lat,c.lon])});var out=[];
@@ -284,16 +291,23 @@ async function loadStreets(o){var pl=o.pl;if(!pl)return;var rad=pl.rad||4500,key
 if(o.idx&&o.idx.key===key)return;
 var cached=lsGet(key);if(cached&&cached.t>Date.now()-6048e5&&cached.items&&cached.items.length){o.idx={key:key,status:'ready',items:cached.items.map(function(x){return {n:x[0],lat:x[1],lng:x[2],r:x[3],d:Math.round(dist(pl,{lat:x[1],lng:x[2]}))}})};showIdxStatus();refreshStreetSuggest();return}
 o.idx={key:key,status:'loading',items:[]};showIdxStatus();
-try{var q='[out:json][timeout:25];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|road)$"]["name"](around:'+rad+','+pl.lat.toFixed(5)+','+pl.lng.toFixed(5)+');out tags center;';
-var j=await overpass(q);if(S.OB!==o||!o.idx||o.idx.key!==key)return;var items=aggregateStreets(j.elements||[],pl);if(!items.length)throw new Error('empty');
+function qry(r){return '[out:json][timeout:25];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|road)$"]["name"](around:'+r+','+pl.lat.toFixed(5)+','+pl.lng.toFixed(5)+');out tags center;'}
+var small=Math.min(2200,rad),err='';
+try{var j1=await overpass(qry(small));if(S.OB!==o||!o.idx||o.idx.key!==key)return;var it1=aggregateStreets(j1.elements||[],pl);
+if(it1.length){o.idx={key:key,status:'ready',partial:rad>small,items:it1};showIdxStatus();refreshStreetSuggest()}}catch(e){err=(e&&e.message)||''}
+if(rad>small||!o.idx||o.idx.status!=='ready'){
+try{var j=await overpass(qry(rad));if(S.OB!==o||!o.idx||o.idx.key!==key)return;var items=aggregateStreets(j.elements||[],pl);if(!items.length)throw new Error('no streets found');
 o.idx={key:key,status:'ready',items:items};lsIdx(key,{t:Date.now(),items:items.map(function(i){return [i.n,i.lat,i.lng,i.r]})})}
-catch(e){if(S.OB===o&&o.idx&&o.idx.key===key)o.idx.status='error'}
+catch(e){if(S.OB===o&&o.idx&&o.idx.key===key){if(o.idx.status==='ready'){o.idx.partial=true;o.idx.failed=true}else{o.idx.status='error';o.idx.err=(e&&e.message)||err}}}}
+else{lsIdx(key,{t:Date.now(),items:o.idx.items.map(function(i){return [i.n,i.lat,i.lng,i.r]})})}
 showIdxStatus();refreshStreetSuggest()}
 function refreshStreetSuggest(){var o=S.OB;if(!o||o.st||!o.pl)return;if(String(o.streetq||'').trim().length>=2)suggest('street')}
 function showIdxStatus(){var o=S.OB,el=document.getElementById('st-status');if(!el||!o)return;var x=o.idx;if(!o.pl||!x){el.innerHTML='';return}
-if(x.status==='loading')el.innerHTML='Loading every street near '+esc(o.pl.name)+'. You can already type.';
+if(x.status==='loading')el.innerHTML='Loading the streets near '+esc(o.pl.name)+'. You can already type.';
+else if(x.status==='ready'&&x.partial&&!x.failed)el.innerHTML='<b style="color:#111">'+x.items.length+' nearby streets loaded.</b> Loading the rest…';
+else if(x.status==='ready'&&x.failed)el.innerHTML='<b style="color:#111">'+x.items.length+' nearby streets loaded.</b> Could not load the rest, so far-away streets need closer spelling.';
 else if(x.status==='ready')el.innerHTML='<b style="color:#111">'+x.items.length+' streets loaded.</b> Typos are fine.';
-else el.innerHTML='Could not load the full street list. Search still works, but the spelling must be closer.'}
+else el.innerHTML='Could not load the street list'+(x.err?' ('+esc(x.err)+')':'')+'. Search still works, but the spelling must be closer. <button type="button" data-oact="retryidx" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;padding:0">Try again</button>'}
 function localStreets(q,items){var Q=mkKey(q);if(!Q.c)return [];var out=[];items.forEach(function(it){if(!it.K)it.K=mkKey(it.n);var sc=sScore(Q,it.K);if(sc>0)out.push({s:sc,it:it})});out.sort(function(a,b){return b.s-a.s||a.it.d-b.it.d});return out}
 function reEsc(t){return String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\\/g,'\\\\').replace(/"/g,'\\"')}
 function natCmp(a,b){var x=parseInt(a.hn,10),y=parseInt(b.hn,10);if(isNaN(x))x=1e9;if(isNaN(y))y=1e9;return x-y||String(a.hn).localeCompare(String(b.hn))}
@@ -393,6 +407,7 @@ if(a==='next')return obNext();if(a==='back'){o.i--;o.err='';return renderOnb()}
 if(a==='inc'){if(o.dogs.length<10)o.dogs.push(newDog());return renderOnb()}
 if(a==='dec'){if(o.dogs.length>1)o.dogs.pop();return renderOnb()}
 if(a==='ear'){o.dogs[+t.dataset.i].ear=+t.dataset.v;return renderOnb()}
+if(a==='retryidx'){o.idx=null;showIdxStatus();loadStreets(o);return}
 if(a==='hnpick'){var it=o.nums&&o.nums.list[+t.dataset.i];if(it){o.hn=it.hn;o.hsel=+t.dataset.i;var hi=document.querySelector('[data-ob="hn"]');if(hi)hi.value=it.hn;S.obMap.setView([it.lat,it.lng],18);setObLoc(it.lat,it.lng,false);document.getElementById('obfound').textContent='Found '+(o.st?o.st.name:'')+' '+it.hn+'. Move the pin if it is a little off.';showNums()}return}
 if(a==='sgcity'||a==='sgstreet')return pickPlace(a.slice(2),+t.dataset.i);
 if(a==='hnfind')return findNumber();
