@@ -262,9 +262,25 @@ function start(){if(done||next>=OVP.length)return;var u=OVP[next++],c=new AbortC
 fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal})
 .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
 .then(function(j){if(j.remark&&!(j.elements&&j.elements.length)&&/error|timed out|out of memory/i.test(j.remark))throw new Error('server busy');if(done)return;done=true;clearTimeout(timer);ctrls.forEach(function(x){try{x.abort()}catch(e){}});resolve(j)})
-.catch(function(e){if(done)return;errs.push(e&&e.name==='AbortError'?'timeout':(e&&e.message)||'network');fails++;if(fails>=OVP.length){done=true;clearTimeout(timer);reject(new Error(errs.join(', ')))}else start()})
+.catch(function(e){if(done)return;errs.push(e&&e.name==='AbortError'?'timeout':/expected pattern|JSON|Unexpected/i.test((e&&e.message)||'')?'bad reply':(e&&e.message)||'network');fails++;if(fails>=OVP.length){done=true;clearTimeout(timer);reject(new Error(errs.join(', ')))}else start()})
 .then(function(){clearTimeout(t)})}
 start()})}
+
+var GN='https://ws.geonorge.no/',_kom=null;
+function gnPt(a){var p=a&&a.representasjonspunkt;return p&&p.lat!=null&&p.lon!=null?{lat:+p.lat,lng:+p.lon}:null}
+async function gnAddr(params){var j=await jget(GN+'adresser/v1/sok?'+params);return j&&j.adresser?j.adresser:[]}
+async function gnKommuner(){if(_kom)return _kom;var c=lsGet('beef_kom2');if(c&&c.length>300){_kom=c;return c}
+var j=await jget(GN+'kommuneinfo/v1/kommuner');if(!Array.isArray(j)||j.length<50)throw new Error('no list');
+_kom=j.map(function(k){return {n:k.kommunenavnNorsk||k.kommunenavn,nr:String(k.kommunenummer)}}).filter(function(k){return k.n&&k.nr});lsSet('beef_kom2',_kom);return _kom}
+async function gnKomPoint(nr){try{var j=await jget(GN+'kommuneinfo/v1/kommuner/'+nr);var c=j&&j.punktIOmrade&&j.punktIOmrade.coordinates;if(c&&c.length>=2)return {lat:+c[1],lng:+c[0]}}catch(e){}
+try{var a=await gnAddr('kommunenummer='+nr+'&treffPerSide=1');return a.length?gnPt(a[0]):null}catch(e){return null}}
+async function gnKnr(pl){if(pl.knr)return pl.knr;try{var j=await jget(GN+'adresser/v1/punktsok?radius=3000&treffPerSide=1&lat='+pl.lat+'&lon='+pl.lng);var a=j&&j.adresser&&j.adresser[0];if(a&&a.kommunenummer){pl.knr=String(a.kommunenummer);return pl.knr}}catch(e){}return ''}
+async function gnStreets(q,pl){var base='&kommunenummer='+pl.knr+'&treffPerSide=100&asciiKompatibel=true',enc=encodeURIComponent;
+var toks=q.split(/\s+/).filter(function(t){return t.length>2}).sort(function(a,b){return b.length-a.length}),qs=['sok='+enc(q)+'&fuzzy=true'];
+if(toks.length&&toks[0]!==q)qs.push('sok='+enc(toks[0])+'&fuzzy=true');qs.push('sok='+enc((toks[0]||q)+'*'));
+var rs=await Promise.all(qs.map(function(x){return settle(gnAddr(x+base))}));if(!rs.some(function(r){return r.ok}))throw new Error('Kartverket down');
+var seen={},out=[];rs.forEach(function(r){r.v.forEach(function(a){var nm=a.adressenavn,c=gnPt(a);if(!nm||!c||seen[nm])return;seen[nm]=1;out.push({name:nm,sub:lbl([a.poststed||a.kommunenavn,a.kommunenavn]),lat:c.lat,lng:c.lng,r:0})})});
+var Q=mkKey(q);out.forEach(function(it){it.sc=sScore(Q,mkKey(it.name))});out.sort(function(a,b){return b.sc-a.sc});return out}
 function lsGet(k){try{var v=window.localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
 function lsSet(k,v){try{window.localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function lsIdx(k,v){lsSet(k,v);var ks=lsGet('beef_idx_keys')||[];if(ks.indexOf(k)<0)ks.push(k);while(ks.length>5){try{window.localStorage.removeItem(ks.shift())}catch(e){ks.shift()}}lsSet('beef_idx_keys',ks)}
@@ -275,12 +291,14 @@ function settle(p){return p.then(function(v){return {ok:true,v:v}},function(){re
 async function placeProviders(q,cc,cn){var Q=mkKey(q);
 var ph=settle((async function(){var fs=await phRaw(q+' '+cn,'');return fs.filter(function(f){var p=f.properties;return p.name&&(p.countrycode||'').toUpperCase()===cc&&placeOk(p)}).map(function(f){var p=f.properties,c=ft(f),v=p.osm_value;return {name:p.name,sub:lbl([p.county&&p.county!==p.name?p.county:'',p.state,p.country]),tag:PTAG[v]||PTAG[p.type]||'',lat:c.lat,lng:c.lng,rad:radFor(v||p.type),w:1}})})());
 var om=settle((async function(){var j=await jget('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&countryCode='+cc+'&name='+encodeURIComponent(q));return (j.results||[]).map(function(x){var f=x.feature_code||'',adm=/^ADM/.test(f),cap=/^PPL[CA]/.test(f);return {name:x.name,sub:lbl([x.admin2,x.admin1,x.country]),tag:adm?'Municipality':cap?'City':'Place',lat:x.latitude,lng:x.longitude,rad:adm?6500:(cap||(x.population||0)>40000)?4500:3500,w:.9}})})());
-var r=await Promise.all([ph,om]),all=r[0].v.concat(r[1].v),fails=(r[0].ok?0:1)+(r[1].ok?0:1);
+var km=settle((async function(){if(cc!=='NO')return [];var ks=await gnKommuner(),res=[];ks.forEach(function(k){var sc=sScore(Q,mkKey(k.n));if(sc>0)res.push({name:k.n,sub:'Municipality, Norway',tag:'Municipality',knr:k.nr,lat:null,lng:null,rad:6500,w:1.08})});return res})());
+var r=await Promise.all([ph,om,km]),all=r[0].v.concat(r[1].v,r[2].v),fails=(r[0].ok?0:1)+(r[1].ok?0:1);
 if(!all.length){try{var j2=await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=en&countrycodes='+cc.toLowerCase()+'&q='+encodeURIComponent(q));
 all=j2.filter(function(x){return x.category==='boundary'||x.category==='place'}).map(function(x){var a=x.address||{},v=x.addresstype||x.type;return {name:x.name||String(x.display_name).split(',')[0],sub:lbl([a.county,a.state,a.country]),tag:PTAG[v]||'',lat:+x.lat,lng:+x.lon,rad:radFor(v),w:.8}})}catch(e){if(fails>=2)throw new Error('all failed')}}
-var out=[];all.forEach(function(it){it.K=mkKey(it.name);it.s=sScore(Q,it.K)*it.w;var dup=null;out.forEach(function(x){if(!dup&&x.K.c===it.K.c&&dist(x,it)<8000)dup=x});if(dup){if(it.s>dup.s)out[out.indexOf(dup)]=it;return}out.push(it)});
+var out=[];all.forEach(function(it){it.K=mkKey(it.name);it.s=sScore(Q,it.K)*it.w;var dup=null;out.forEach(function(x){if(!dup&&x.K.c===it.K.c&&((!!x.knr!==!!it.knr)||(x.lat!=null&&it.lat!=null&&dist(x,it)<8000)))dup=x});if(dup){var a=it.s>dup.s?it:dup,b=a===it?dup:it;if(!a.knr&&b.knr)a.knr=b.knr;if(a.lat==null&&b.lat!=null){a.lat=b.lat;a.lng=b.lng}out[out.indexOf(dup)]=a;return}out.push(it)});
 out.sort(function(a,b){return b.s-a.s});return out}
 async function streetProviders(q,o,cc){var pl=o.pl,out=[],failed=0,bias='&lat='+pl.lat+'&lon='+pl.lng;
+if(cc==='NO'&&pl.knr){try{var g=await gnStreets(q,pl);if(g.length)return g}catch(e){}}
 try{var fs=await phRaw(q+' '+pl.name,bias+'&osm_tag=highway');if(fs.length<4)fs=fs.concat(await phRaw(q,bias+'&osm_tag=highway'));if(fs.length<2)fs=fs.concat(await phRaw(q+' '+pl.name,bias));fs.forEach(function(f){var p=f.properties,c=ft(f),nm=p.type==='street'?p.name:p.street;if(!nm||(p.countrycode||'').toUpperCase()!==cc||dist(pl,c)>30000)return;out.push({name:nm,sub:lbl([p.district||p.city||p.town||p.village,p.state]),lat:c.lat,lng:c.lng,r:0})})}catch(e){failed++}
 if(!out.length){try{var vb=[pl.lng-.4,pl.lat+.25,pl.lng+.4,pl.lat-.25].join(','),j=await jget('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&accept-language=en&bounded=1&viewbox='+vb+'&countrycodes='+cc.toLowerCase()+'&q='+encodeURIComponent(q));j.forEach(function(x){var a=x.address||{},nm=a.road||(x.category==='highway'?x.name:'');if(!nm)return;out.push({name:nm,sub:lbl([a.suburb||a.city_district||a.village||a.town||a.city,a.county]),lat:+x.lat,lng:+x.lon,r:0})})}catch(e){failed++}}
 if(!out.length&&failed>=2)throw new Error('all failed');return out}
@@ -291,6 +309,7 @@ async function loadStreets(o){var pl=o.pl;if(!pl)return;var rad=pl.rad||4500,key
 if(o.idx&&o.idx.key===key)return;
 var cached=lsGet(key);if(cached&&cached.t>Date.now()-6048e5&&cached.items&&cached.items.length){o.idx={key:key,status:'ready',items:cached.items.map(function(x){return {n:x[0],lat:x[1],lng:x[2],r:x[3],d:Math.round(dist(pl,{lat:x[1],lng:x[2]}))}})};showIdxStatus();refreshStreetSuggest();return}
 o.idx={key:key,status:'loading',items:[]};showIdxStatus();
+if(o.country==='NO'){var kn=await gnKnr(pl);if(S.OB!==o||!o.idx||o.idx.key!==key)return;if(kn){o.idx={key:key,status:'ready',items:[],gn:true};showIdxStatus();refreshStreetSuggest();return}}
 function qry(r){return '[out:json][timeout:25];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian|road)$"]["name"](around:'+r+','+pl.lat.toFixed(5)+','+pl.lng.toFixed(5)+');out tags center;'}
 var small=Math.min(2200,rad),err='';
 try{var j1=await overpass(qry(small));if(S.OB!==o||!o.idx||o.idx.key!==key)return;var it1=aggregateStreets(j1.elements||[],pl);
@@ -303,7 +322,8 @@ else{lsIdx(key,{t:Date.now(),items:o.idx.items.map(function(i){return [i.n,i.lat
 showIdxStatus();refreshStreetSuggest()}
 function refreshStreetSuggest(){var o=S.OB;if(!o||o.st||!o.pl)return;if(String(o.streetq||'').trim().length>=2)suggest('street')}
 function showIdxStatus(){var o=S.OB,el=document.getElementById('st-status');if(!el||!o)return;var x=o.idx;if(!o.pl||!x){el.innerHTML='';return}
-if(x.status==='loading')el.innerHTML='Loading the streets near '+esc(o.pl.name)+'. You can already type.';
+if(x.gn)el.innerHTML='<b style="color:#111">Official address register</b> in use. Typos are fine.';
+else if(x.status==='loading')el.innerHTML='Loading the streets near '+esc(o.pl.name)+'. You can already type.';
 else if(x.status==='ready'&&x.partial&&!x.failed)el.innerHTML='<b style="color:#111">'+x.items.length+' nearby streets loaded.</b> Loading the rest…';
 else if(x.status==='ready'&&x.failed)el.innerHTML='<b style="color:#111">'+x.items.length+' nearby streets loaded.</b> Could not load the rest, so far-away streets need closer spelling.';
 else if(x.status==='ready')el.innerHTML='<b style="color:#111">'+x.items.length+' streets loaded.</b> Typos are fine.';
@@ -313,6 +333,9 @@ function reEsc(t){return String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace
 function natCmp(a,b){var x=parseInt(a.hn,10),y=parseInt(b.hn,10);if(isNaN(x))x=1e9;if(isNaN(y))y=1e9;return x-y||String(a.hn).localeCompare(String(b.hn))}
 async function loadNumbers(o){var st=o.st;if(!st)return;var key=st.name+'|'+st.lat.toFixed(3)+','+st.lng.toFixed(3);if(o.nums&&o.nums.key===key)return;
 o.nums={key:key,status:'loading',list:[]};showNums();
+if(o.pl&&o.pl.knr){try{var al=await gnAddr('adressenavn='+encodeURIComponent(st.name)+'&kommunenummer='+o.pl.knr+'&treffPerSide=1000');if(S.OB!==o||!o.nums||o.nums.key!==key)return;var gb={};
+al.forEach(function(a){var c=gnPt(a);if(!c||a.nummer==null)return;var hn=String(a.nummer)+String(a.bokstav||'').toUpperCase(),k=norm(hn).replace(/ /g,'');if(!gb[k])gb[k]={hn:hn,k:k,lat:c.lat,lng:c.lng}});
+var gl=Object.keys(gb).map(function(k){return gb[k]}).sort(natCmp);if(gl.length){o.nums={key:key,status:'ready',list:gl};showNums();return}}catch(e){}}
 var rad=Math.min(2500,Math.max(450,(st.r||0)+300)),q='[out:json][timeout:25];nwr["addr:street"~"^'+reEsc(st.name)+'$",i]["addr:housenumber"](around:'+rad+','+st.lat.toFixed(5)+','+st.lng.toFixed(5)+');out tags center;';
 try{var j=await overpass(q);if(S.OB!==o||!o.nums||o.nums.key!==key)return;var by={};
 (j.elements||[]).forEach(function(e){var hn=e.tags&&e.tags['addr:housenumber'],c=e.center||(e.lat!=null?{lat:e.lat,lon:e.lon}:null);if(!hn||!c)return;String(hn).split(/[;,]/).forEach(function(h){h=h.trim();if(!h)return;var k=norm(h).replace(/ /g,'');if(!by[k])by[k]={hn:h,k:k,lat:c.lat,lng:c.lon}})});
@@ -355,7 +378,8 @@ if(k==='country'){o.pl=null;o.st=null;o.idx=null;o.nums=null;o.cityq='';o.street
 if(k==='cityq'){o.pl=null;o.st=null;o.idx=null;o.nums=null;o.streetq='';var si=document.querySelector('[data-ob="streetq"]');if(si){si.disabled=true;si.value='';si.placeholder='Choose a municipality or city first'}var sb2=document.getElementById('sg-street');if(sb2)sb2.innerHTML='';showIdxStatus();showNums();sgSoon('city')}
 else if(k==='streetq'){o.st=null;o.nums=null;showNums();suggest('street')}
 else if(k==='hn'){o.hsel=-1;showNums()}}
-function pickPlace(kind,i){var o=S.OB,it=(o['sg'+kind]||[])[i];if(!it)return;var fd=document.getElementById('obfound'),box=document.getElementById('sg-'+kind);box.innerHTML='';
+function pickPlace(kind,i){var o=S.OB,it=(o['sg'+kind]||[])[i];if(!it)return;
+if(kind==='city'&&it.lat==null){var fd0=document.getElementById('obfound');if(fd0)fd0.textContent='Finding '+it.name+'…';gnKomPoint(it.knr).then(function(pt){if(S.OB!==o)return;if(pt){it.lat=pt.lat;it.lng=pt.lng;pickPlace(kind,i)}else if(fd0)fd0.textContent='Could not look up '+it.name+'. Check your connection and try again.'});return}var fd=document.getElementById('obfound'),box=document.getElementById('sg-'+kind);box.innerHTML='';
 if(kind==='city'){o.pl=it;o.st=null;o.nums=null;o.idx=null;o.cityq=it.name;var ci=document.querySelector('[data-ob="cityq"]');ci.value=it.name;ci.blur();
 var si=document.querySelector('[data-ob="streetq"]');si.disabled=false;si.value='';o.streetq='';si.placeholder='Start typing the street name';
 S.obMap.setView([it.lat,it.lng],13);fd.textContent='Now choose your street, or tap the map on your house.';showNums();loadStreets(o);si.focus()}
