@@ -55,7 +55,7 @@ body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 .mk{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none;white-space:nowrap}
 .mk .av{display:flex}.mk .av svg+svg{margin-left:-16px}
 .mk span{background:#fff;border:1px solid #EEE;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;color:#111}
-.mk.wk svg{border-radius:50%;box-shadow:0 0 0 3px #D6001C;background:#fff}
+.mk.wk svg{filter:drop-shadow(0 0 2px #D6001C) drop-shadow(0 0 2px #D6001C)}
 .mk.wk span{background:#D6001C;color:#fff;border-color:#D6001C}
 .pm{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #D6001C;border-radius:12px;padding:4px 8px;font-size:11px;font-weight:700;color:#111;max-width:150px;cursor:pointer;pointer-events:auto}
 .pm img{width:28px;height:28px;border-radius:6px;object-fit:cover}
@@ -99,9 +99,45 @@ var LOGO_PAW='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAD3CAYAAADykopz
 var S={tab:'map',sub:null,uid:null,me:null,P:{},D:{},friends:[],incoming:[],outgoing:[],homes:{},live:{},clips:[],likes:{},posts:[],walkers:[],wIn:[],wOut:[],pos:null,loc:'unknown',walking:false,pendingHome:null,pickHome:false,postPick:false,pdraft:null,pdraftHide:false,viewPost:null,f:{},ed:null,panel:null,pop:null,filter:'All',busy:'',authMode:'login',addOpen:false,watchId:null,wl:null,hb:null,ch:null,map:null,layer:null,OB:null,obMap:null,obMarker:null,started:false};
 var scr=document.getElementById('scr'),ph=document.getElementById('ph'),pop=document.getElementById('pop'),authEl=document.getElementById('auth'),onbEl=document.getElementById('onb'),toastEl=document.getElementById('toast');
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function dog(e,s,z){var c=EARS[e||0];return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 56 56" aria-hidden="true" style="flex:none"><ellipse cx="10" cy="22" rx="8" ry="14" transform="rotate(20 10 22)" fill="'+c+'"/><ellipse cx="46" cy="22" rx="8" ry="14" transform="rotate(-20 46 22)" fill="'+c+'"/><circle cx="28" cy="31" r="19" fill="#fff" stroke="#E2E2E2" stroke-width="2"/>'+(s?'<circle cx="38" cy="22" r="6" fill="#EDEDED"/>':'')+'<circle cx="21" cy="28" r="2.3" fill="#111"/><circle cx="35" cy="28" r="2.3" fill="#111"/><ellipse cx="28" cy="35" rx="4" ry="3" fill="#111"/><path d="M24 40q4 5 8 0" stroke="#111" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'}
+var _gid=0;
+function hx(h){h=h.replace('#','');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function rgb2hex(p){return '#'+p.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));return (v<16?'0':'')+v.toString(16)}).join('')}
+function mix(a,b,t){var x=hx(a),y=hx(b);return rgb2hex([x[0]+(y[0]-x[0])*t,x[1]+(y[1]-x[1])*t,x[2]+(y[2]-x[2])*t])}
+function defLook(){return {fur:'#E8C9A0',fur2:'#B5651D',ears:'floppy',patch:0,tongue:true}}
+function legacyLook(e,sp){return {fur:'#F4F0E8',fur2:EARS[e||0],ears:'floppy',patch:sp?3:0,tongue:true}}
+function lookOf(d){return d&&d.look&&d.look.fur?d.look:legacyLook(d?d.ear:0,d?d.spotted:0)}
+function dogSvg(l,z){l=l||defLook();var id='g'+(++_gid),f=l.fur||'#E8C9A0',f2=l.fur2||'#B5651D',ln=mix(f,'#000000',.45),lt=mix(f,'#ffffff',.4),mz=mix(f,'#ffffff',.62),e=l.ears||'floppy',st=' stroke="'+ln+'" stroke-width="2" stroke-linejoin="round"',ears='',pat='';
+if(e==='floppy')ears='<path d="M25 30C9 32 4 58 11 76C20 81 29 68 31 50Z" fill="'+f2+'"'+st+'/><path d="M75 30C91 32 96 58 89 76C80 81 71 68 69 50Z" fill="'+f2+'"'+st+'/>';
+else if(e==='pointy')ears='<path d="M20 46L19 6L48 24Z" fill="'+f2+'"'+st+'/><path d="M80 46L81 6L52 24Z" fill="'+f2+'"'+st+'/><path d="M24 36L23 17L38 26Z" fill="#F2B8BF"/><path d="M76 36L77 17L62 26Z" fill="#F2B8BF"/>';
+else ears='<circle cx="21" cy="29" r="14" fill="'+f2+'"'+st+'/><circle cx="79" cy="29" r="14" fill="'+f2+'"'+st+'/><circle cx="21" cy="29" r="6" fill="#F2B8BF" opacity=".8"/><circle cx="79" cy="29" r="6" fill="#F2B8BF" opacity=".8"/>';
+if(l.patch===1)pat='<ellipse cx="35" cy="53" rx="13" ry="14" fill="'+f2+'"/>';
+else if(l.patch===2)pat='<path d="M50 18C58 18 60 40 57 58C54 66 46 66 43 58C40 40 42 18 50 18Z" fill="'+mz+'"/>';
+else if(l.patch===3)pat='<circle cx="68" cy="36" r="7" fill="'+f2+'" opacity=".9"/><circle cx="29" cy="40" r="4.5" fill="'+f2+'" opacity=".9"/><circle cx="72" cy="62" r="3.5" fill="'+f2+'" opacity=".9"/>';
+var head='M50 18C77 18 85 40 85 58C85 79 69 91 50 91C31 91 15 79 15 58C15 40 23 18 50 18Z';
+return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 100 100" aria-hidden="true" style="flex:none"><defs><radialGradient id="'+id+'" cx=".5" cy=".32" r=".85"><stop offset="0" stop-color="'+lt+'"/><stop offset="1" stop-color="'+f+'"/></radialGradient><clipPath id="c'+id+'"><path d="'+head+'"/></clipPath></defs>'+ears+'<path d="'+head+'" fill="url(#'+id+')"'+st+'/><g clip-path="url(#c'+id+')">'+pat+'</g><ellipse cx="50" cy="72" rx="18" ry="14" fill="'+mz+'"/><ellipse cx="26" cy="68" rx="5" ry="3.2" fill="#F2B8BF" opacity=".55"/><ellipse cx="74" cy="68" rx="5" ry="3.2" fill="#F2B8BF" opacity=".55"/><ellipse cx="37" cy="54" rx="4.8" ry="5.4" fill="#2B1A10"/><ellipse cx="63" cy="54" rx="4.8" ry="5.4" fill="#2B1A10"/><circle cx="38.7" cy="52" r="1.6" fill="#fff"/><circle cx="64.7" cy="52" r="1.6" fill="#fff"/><path d="M43 63Q50 59 57 63Q55 71 50 72Q45 71 43 63Z" fill="#1A1A1A"/><ellipse cx="47.5" cy="63" rx="2.2" ry="1" fill="#fff" opacity=".45"/><path d="M50 72V76M50 76Q45 81 40 77M50 76Q55 81 60 77" stroke="#1A1A1A" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+(l.tongue?'<path d="M46 79Q50 91 54 79Z" fill="#F2829A" stroke="#C9566F" stroke-width="1"/>':'')+'</svg>'}
+function dog(e,s,z){return dogSvg(legacyLook(e,s),z)}
+var PRESET=['#F4F0E8','#E8C9A0','#D9A441','#B5651D','#7A4A2A','#3B2A20','#2B2B2B','#9AA0A6','#C0562B'];
+function designer(d,k){var l=d.look,h='<div style="display:flex;gap:12px;align-items:center;margin-top:10px"><div data-prev="'+k+'" style="flex:none">'+dogSvg(l,84)+'</div><div style="flex:1"><label class="bt out sm w" style="cursor:pointer"><i class="ti ti-camera" aria-hidden="true"></i>Make from photo<input type="file" accept="image/*" hidden data-dzphoto="'+k+'"></label><div class="g" style="margin-top:4px;font-size:12px">Use a close-up with the face filling the frame. The photo is not saved.</div></div></div>';
+function chips(title,field,opts,cur){var c='<div class="g" style="margin-top:10px;color:#111;font-weight:700">'+title+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">';opts.forEach(function(o){c+='<button type="button" class="chip'+(String(cur)===String(o[0])?' on':'')+'" data-dz="'+field+'" data-k="'+k+'" data-v="'+o[0]+'">'+o[1]+'</button>'});return c+'</div>'}
+function cols(title,field){var c='<div class="g" style="margin-top:10px;color:#111;font-weight:700">'+title+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px">';PRESET.forEach(function(p){c+='<button type="button" aria-label="Colour '+p+'" data-dz="'+field+'" data-k="'+k+'" data-v="'+p+'" style="width:30px;height:30px;border-radius:8px;background:'+p+';border:2px solid '+(String(l[field]).toLowerCase()===p.toLowerCase()?'#D6001C':'#E6E6E6')+';cursor:pointer;padding:0"></button>'});return c+'<input type="color" value="'+(l[field]||'#888888')+'" data-dzc="'+field+'" data-k="'+k+'" style="width:34px;height:34px;border:0;padding:0;background:none" aria-label="Pick any colour"></div>'}
+h+=chips('Ears','ears',[['floppy','Floppy'],['pointy','Pointy'],['round','Round']],l.ears);
+h+=chips('Markings','patch',[[0,'None'],[1,'Eye patch'],[2,'Blaze'],[3,'Spots']],l.patch||0);
+h+=cols('Fur colour','fur')+cols('Ears and patches','fur2');
+h+='<div style="margin-top:10px"><button type="button" class="chip'+(l.tongue?' on':'')+'" data-dz="tongue" data-k="'+k+'">Tongue out</button></div>';return h}
+function sq(p,q){var a=p[0]-q[0],b=p[1]-q[1],c=p[2]-q[2];return a*a+b*b+c*c}
+function analyzePhoto(file){return new Promise(function(res,rej){var img=new Image(),u=URL.createObjectURL(file);img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('img'))};
+img.onload=function(){var n=48,cv=document.createElement('canvas');cv.width=n;cv.height=n;var x=cv.getContext('2d'),m=Math.min(img.width,img.height);x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(u);
+var D=x.getImageData(0,0,n,n).data,P=[],lo=Math.round(n*.22),hi=Math.round(n*.78);
+for(var y=lo;y<hi;y++)for(var q=lo;q<hi;q++){var i=(y*n+q)*4;P.push([D[i],D[i+1],D[i+2]])}
+var lum=function(p){return p[0]*.3+p[1]*.59+p[2]*.11};var srt=P.slice().sort(function(a,b){return lum(a)-lum(b)});
+var C=[srt[Math.floor(srt.length*.12)],srt[Math.floor(srt.length*.5)],srt[Math.floor(srt.length*.88)]].map(function(p){return p.slice()}),cnt=[0,0,0];
+for(var it=0;it<8;it++){var sum=[[0,0,0],[0,0,0],[0,0,0]];cnt=[0,0,0];P.forEach(function(p){var bi=0,bd=1e12;for(var j=0;j<3;j++){var dd=sq(p,C[j]);if(dd<bd){bd=dd;bi=j}}cnt[bi]++;for(var t=0;t<3;t++)sum[bi][t]+=p[t]});for(var j=0;j<3;j++)if(cnt[j])C[j]=[sum[j][0]/cnt[j],sum[j][1]/cnt[j],sum[j][2]/cnt[j]]}
+var ord=[0,1,2].sort(function(a,b){return cnt[b]-cnt[a]}),f=C[ord[0]],fur=rgb2hex(f);
+var far=[C[ord[1]],C[ord[2]]].map(function(p,i){return{p:p,n:cnt[ord[i+1]]/P.length,d:Math.sqrt(sq(p,f))}}).filter(function(o){return o.n>.12&&o.d>55}).sort(function(a,b){return b.d-a.d})[0];
+var fur2,patch=0;if(far){if(lum(far.p)>lum(f)){patch=2;fur2=mix(fur,'#000000',.3)}else{patch=1;fur2=rgb2hex(far.p)}}else fur2=mix(fur,'#000000',.32);
+res({fur:fur,fur2:fur2,patch:patch})};img.src=u})}
 function dogsOf(p){return (p&&S.D[p.id])||[]}
-function av(p,z){var d=dogsOf(p)[0];return dog(d?d.ear:0,d?d.spotted:0,z)}
+function av(p,z){return dogSvg(lookOf(dogsOf(p)[0]),z)}
 function dn(p){var n=dogsOf(p).map(function(d){return d.name});return n.length?n.join(' & '):'@'+p.username}
 function toast(m){toastEl.textContent=m;toastEl.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){toastEl.style.display='none'},3800)}
 function head(t,s,r){return '<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px"><div><h1>'+t+'</h1>'+(s?'<p class="sub">'+s+'</p>':'')+'</div>'+(r||'')+'</div>'}
@@ -144,22 +180,26 @@ var r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:locat
 async function logout(){if(S.walking)await stopWalk();await sb.auth.signOut();location.reload()}
 
 /* ---------- onboarding ---------- */
-function newDog(){return {name:'',breed:'',age:'',ear:0,spotted:false}}
+var CC='AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BA BW BV BR IO BN BG BF BI KH CM CA CV KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MK MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW SH KN LC PM VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA GS SS ES LK SD SR SJ SZ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW'.split(' '),_dn=null;try{_dn=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+function countryName(c){try{return _dn?_dn.of(c):c}catch(e){return c}}
+function COUNTRIES(){return CC.map(function(c){return {c:c,n:countryName(c)}}).sort(function(a,b){return a.n.localeCompare(b.n)})}
+function defCountry(){var r=((navigator.language||'').split('-')[1]||'').toUpperCase();return CC.indexOf(r)>=0?r:''}
+
+function newDog(){return {name:'',breed:'',age:'',look:defLook()}}
 function startOnboarding(){var need=S.me.password_set===false;
-S.OB={needPw:need,steps:(need?['pw']:[]).concat(['dogs','place']),i:0,pw1:'',pw2:'',username:S.me.username,dogs:[newDog()],loc:null,err:'',q:''};renderOnb()}
+S.OB={needPw:need,steps:(need?['pw']:[]).concat(['dogs','place']),i:0,pw1:'',pw2:'',username:S.me.username,dogs:[newDog()],loc:null,err:'',q:'',country:defCountry(),region:'',city:'',street:''};renderOnb()}
 function obHead(){var o=S.OB,h='<div class="step">'+logoBlock().replace('margin-bottom:6px','margin:0')+'<div class="dots">';o.steps.forEach(function(s,i){h+='<b class="'+(i<=o.i?'on':'')+'"></b>'});return h+'</div></div>'}
-function renderOnb(){var o=S.OB,k=o.steps[o.i],h=obHead();onbEl.style.display='flex';
+function renderOnb(){var sc=onbEl.scrollTop,o=S.OB,k=o.steps[o.i],h=obHead();onbEl.style.display='flex';
 if(S.obMap){S.obMap.remove();S.obMap=null;S.obMarker=null}
 if(k==='pw'){h+='<h2>Create a password</h2><p class="g" style="margin:4px 0 0">You signed in with Google. Choose a password too, so you can also log in with your email and password.</p><input class="in" type="password" autocomplete="new-password" data-ob="pw1" placeholder="Password (at least 6 characters)" value="'+esc(o.pw1)+'"><input class="in" type="password" autocomplete="new-password" data-ob="pw2" placeholder="Repeat the password" value="'+esc(o.pw2)+'"><div class="err">'+esc(o.err)+'</div><button class="bt w" style="margin-top:8px" data-oact="next">Next</button>'}
 if(k==='dogs'){h+='<h2>Your dogs</h2><p class="g" style="margin:4px 0 0">Tell us who is on the walks.</p>';
 if(o.needPw)h+='<div style="margin-top:12px;font-weight:700;color:#111">Your username</div><p class="g" style="margin:0">Friends find you with this.</p><input class="in" style="margin-top:4px" data-ob="username" autocapitalize="none" maxlength="20" value="'+esc(o.username)+'">';
 h+='<div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><div style="font-weight:700;color:#111">How many dogs do you have?</div><div style="display:flex;align-items:center;gap:10px"><button class="bt out sm" style="width:36px;padding:0" data-oact="dec" aria-label="Fewer dogs"><i class="ti ti-minus" aria-hidden="true"></i></button><b style="font-size:18px;min-width:20px;text-align:center">'+o.dogs.length+'</b><button class="bt out sm" style="width:36px;padding:0" data-oact="inc" aria-label="More dogs"><i class="ti ti-plus" aria-hidden="true"></i></button></div></div>';
-o.dogs.forEach(function(d,i){h+='<div class="card" style="display:block;margin-top:12px"><div style="display:flex;align-items:center;gap:10px"><div style="font-weight:700;color:#111;flex:1">Dog '+(i+1)+'</div>'+dog(d.ear,d.spotted,40)+'</div><input class="in" data-ob="d.'+i+'.name" maxlength="40" placeholder="Name" value="'+esc(d.name)+'"><div style="display:flex;gap:8px"><input class="in" data-ob="d.'+i+'.breed" maxlength="40" placeholder="Breed (optional)" value="'+esc(d.breed)+'"><input class="in" style="width:42%" data-ob="d.'+i+'.age" maxlength="20" placeholder="Age" value="'+esc(d.age)+'"></div><div style="display:flex;align-items:center;gap:8px;margin-top:8px">';
-EARS.forEach(function(c,j){h+='<button type="button" data-oact="ear" data-i="'+i+'" data-v="'+j+'" aria-label="Ear colour '+(j+1)+'" style="padding:3px;background:#fff;border:2px solid '+(d.ear===j?'#D6001C':'#E6E6E6')+';border-radius:12px;cursor:pointer">'+dog(j,d.spotted,34)+'</button>'});
-h+='<label style="display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;color:#111"><input type="checkbox" data-oact="spot" data-i="'+i+'" '+(d.spotted?'checked':'')+'> Spots</label></div></div>'});
+o.dogs.forEach(function(d,i){h+='<div class="card" style="display:block;margin-top:12px"><div style="font-weight:700;color:#111">Dog '+(i+1)+'</div><input class="in" data-ob="d.'+i+'.name" maxlength="40" placeholder="Name" value="'+esc(d.name)+'"><div style="display:flex;gap:8px"><input class="in" data-ob="d.'+i+'.breed" maxlength="40" placeholder="Breed (optional)" value="'+esc(d.breed)+'"><input class="in" style="width:42%" data-ob="d.'+i+'.age" maxlength="20" placeholder="Age" value="'+esc(d.age)+'"></div>'+designer(d,String(i))+'</div>'});
 h+='<div class="err">'+esc(o.err)+'</div><div style="display:flex;gap:8px;margin-top:8px">'+(o.i>0?'<button class="bt out w" data-oact="back">Back</button>':'')+'<button class="bt w" data-oact="next">Next</button></div>'}
-if(k==='place'){h+='<h2>Where do you live?</h2><p class="g" style="margin:4px 0 0">Pick your dog\'s home. Only your friends can see it.</p><div style="display:flex;gap:8px"><input class="in" data-ob="q" placeholder="Search a city or address" value="'+esc(o.q)+'"><button class="bt" style="margin-top:8px" data-oact="search">Search</button></div><div id="obmap" style="height:280px;border-radius:14px;overflow:hidden;margin-top:10px;border:1px solid #E6E6E6"></div><button class="bt out w" style="margin-top:10px" data-oact="here"><i class="ti ti-current-location" aria-hidden="true"></i>Use my location</button><div class="g" id="obstat" style="margin-top:8px">'+(o.loc?'Home is set. You can tap the map to move it.':'Tap the map to drop the pin.')+'</div><div class="err" id="oberr">'+esc(o.err)+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="bt out w" data-oact="back">Back</button><button class="bt w" id="obfin" data-oact="finish"'+(o.loc?'':' disabled')+'>Finish</button></div>'}
-onbEl.innerHTML=h;
+if(k==='place'){var copts='<option value="">Choose a country</option>';COUNTRIES().forEach(function(c){copts+='<option value="'+c.c+'"'+(o.country===c.c?' selected':'')+'>'+esc(c.n)+'</option>'});
+h+='<h2>Where do you live?</h2><p class="g" style="margin:4px 0 0">Choose your country, then narrow it down. Only your friends can see your home.</p><select class="in" data-ob="country" aria-label="Country">'+copts+'</select><input class="in" data-ob="region" placeholder="County or state (fylke)" value="'+esc(o.region)+'" autocomplete="off"><input class="in" data-ob="city" placeholder="City or town" value="'+esc(o.city)+'" autocomplete="off"><input class="in" data-ob="street" placeholder="Street and number" value="'+esc(o.street)+'" autocomplete="off"><button class="bt w" style="margin-top:10px" data-oact="search"><i class="ti ti-search" aria-hidden="true"></i>Find this address</button><div class="g" id="obfound" style="margin-top:8px;min-height:18px"></div><div id="obmap" style="height:260px;border-radius:14px;overflow:hidden;margin-top:6px;border:1px solid #E6E6E6"></div><button class="bt out w" style="margin-top:10px" data-oact="here"><i class="ti ti-current-location" aria-hidden="true"></i>Use my location</button><div class="g" id="obstat" style="margin-top:8px">'+(o.loc?'Home is set. Tap the map to move it.':'Fill in what you know and tap Find, or tap the map.')+'</div><div class="err" id="oberr">'+esc(o.err)+'</div><div style="display:flex;gap:8px;margin-top:8px"><button class="bt out w" data-oact="back">Back</button><button class="bt w" id="obfin" data-oact="finish"'+(o.loc?'':' disabled')+'>Finish</button></div>'}
+onbEl.innerHTML=h;onbEl.scrollTop=sc;
 if(k==='place')setTimeout(initObMap,0)}
 function initObMap(){var o=S.OB;S.obMap=L.map('obmap',{attributionControl:false}).setView(o.loc?[o.loc.lat,o.loc.lng]:(S.pos?[S.pos.lat,S.pos.lng]:[30,10]),o.loc||S.pos?14:2);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(S.obMap);
@@ -171,10 +211,18 @@ var ic=L.divIcon({className:'',html:'<div class="mk"><svg width="40" height="50"
 if(S.obMarker)S.obMarker.setLatLng([lat,lng]);else S.obMarker=L.marker([lat,lng],{icon:ic,interactive:false}).addTo(S.obMap);
 if(zoom)S.obMap.setView([lat,lng],15);
 var b=document.getElementById('obfin');if(b)b.disabled=false;var s=document.getElementById('obstat');if(s)s.textContent='Home is set. You can tap the map to move it.'}
-async function obSearch(){var o=S.OB,q=(o.q||'').trim(),er=document.getElementById('oberr');if(!q)return;er.textContent='';
-try{var r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});var j=await r.json();
-if(!j.length){er.textContent='Could not find that place. Try another search or tap the map.';return}
-S.obMap.setView([+j[0].lat,+j[0].lon],14);setObLoc(+j[0].lat,+j[0].lon,false)}catch(e){er.textContent='Search is not available right now. Tap the map instead.'}}
+async function nom(params){var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=en&'+params,{headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('http');return r.json()}
+async function obSearch(){var o=S.OB,er=document.getElementById('oberr'),fd=document.getElementById('obfound');er.textContent='';
+if(!o.country){er.textContent='Choose a country first.';return}
+var cn=countryName(o.country),reg=(o.region||'').trim(),city=(o.city||'').trim(),st=(o.street||'').trim(),zoom=st?17:city?13:reg?8:5;fd.textContent='Searching…';
+try{var q=new URLSearchParams();q.set('country',cn);if(reg)q.set('state',reg);if(city)q.set('city',city);if(st)q.set('street',st);
+var j=await nom(q.toString());
+if(!j.length&&(st||city)){var free=[st,city,reg,cn].filter(Boolean).join(', ');j=await nom('countrycodes='+o.country.toLowerCase()+'&q='+encodeURIComponent(free))}
+if(!j.length&&reg){var free2=[st,city,cn].filter(Boolean).join(', ');if(free2!==cn)j=await nom('countrycodes='+o.country.toLowerCase()+'&q='+encodeURIComponent(free2))}
+if(!j.length&&!st&&!city&&!reg)j=await nom('q='+encodeURIComponent(cn));
+if(!j.length){fd.textContent='';er.textContent='Could not find that. Check the spelling, remove the street number, or tap the map.';return}
+var lat=+j[0].lat,lng=+j[0].lon;fd.textContent='Found: '+j[0].display_name;S.obMap.setView([lat,lng],zoom);setObLoc(lat,lng,false)}
+catch(e){fd.textContent='';er.textContent='Search is not available right now. Tap the map instead.'}}
 async function obNext(){var o=S.OB,k=o.steps[o.i];o.err='';
 if(k==='pw'){if(o.pw1.length<6){o.err='Password must be at least 6 characters.';return renderOnb()}if(o.pw1!==o.pw2){o.err='The passwords do not match.';return renderOnb()}
 var r=await sb.auth.updateUser({password:o.pw1});if(r.error){o.err=r.error.message;return renderOnb()}
@@ -186,7 +234,7 @@ if(u!==S.me.username){var r2=await sb.from('profiles').update({username:u}).eq('
 o.i++;return renderOnb()}}
 async function obFinish(){var o=S.OB,b=document.getElementById('obfin'),er=document.getElementById('oberr');if(!o.loc)return;b.disabled=true;b.textContent='Saving…';
 await sb.from('dogs').delete().eq('owner',S.uid);
-var d=await sb.from('dogs').insert(o.dogs.map(function(x){return{owner:S.uid,name:x.name.trim(),breed:x.breed.trim(),age:x.age.trim(),ear:x.ear,spotted:x.spotted}}));if(d.error){er.textContent=d.error.message;b.disabled=false;b.textContent='Finish';return}
+var d=await sb.from('dogs').insert(o.dogs.map(function(x){return{owner:S.uid,name:x.name.trim(),breed:x.breed.trim(),age:x.age.trim(),ear:0,spotted:false,look:x.look}}));if(d.error){er.textContent=d.error.message;b.disabled=false;b.textContent='Finish';return}
 var h=await sb.from('homes').upsert({user_id:S.uid,lat:o.loc.lat,lng:o.loc.lng,updated_at:new Date().toISOString()});if(h.error){er.textContent=h.error.message;b.disabled=false;b.textContent='Finish';return}
 var p=await sb.from('profiles').update({onboarded:true}).eq('id',S.uid);if(p.error){er.textContent=p.error.message;b.disabled=false;b.textContent='Finish';return}
 S.me.onboarded=true;if(S.obMap){S.obMap.remove();S.obMap=null}onbEl.style.display='none';S.OB=null;await startApp();S.map.setView([o.loc.lat,o.loc.lng],15);toast('Welcome to BEEF')}
@@ -211,7 +259,7 @@ if(!S.me.onboarded){startOnboarding();return}
 await startApp()}
 async function startApp(){if(S.started){return}S.started=true;authEl.style.display='none';onbEl.style.display='none';
 initMap();await loadAll();var h=S.homes[S.uid];if(h)S.map.setView([h.lat,h.lng],15);
-subscribe();render();renderMarkers();[100,500,1500].forEach(function(t){setTimeout(function(){S.map.invalidateSize()},t)});
+subscribe();render();renderMarkers();scheduleNudge();[100,500,1500].forEach(function(t){setTimeout(function(){S.map.invalidateSize()},t)});
 askLocation().then(function(){if(S.me.walking)resumeWalk()});
 setInterval(function(){if(S.uid&&!document.hidden)refreshAll()},20000)}
 
@@ -239,6 +287,7 @@ async function loadWalkers(){S.walkers=(await sb.from('walkers').select('*')).da
 S.wIn=(await sb.from('walker_requests').select('*').eq('walker_id',S.uid)).data||[];S.wOut=(await sb.from('walker_requests').select('*').eq('from_user',S.uid)).data||[];
 await ensureProfiles(S.walkers.map(function(w){return w.user_id}).concat(S.wIn.map(function(r){return r.from_user})))}
 async function loadPosts(){S.posts=(await sb.from('map_posts').select('*').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(100)).data||[];await ensureProfiles(S.posts.map(function(p){return p.owner}))}
+function scheduleNudge(){clearTimeout(S.nt);S.nt=setTimeout(function(){if(!S.friends.length){S.nudge=true;if(S.tab==='map')render()}else scheduleNudge()},300000)}
 function subscribe(){if(S.ch)return;var d=debounce(async function(){await loadSocial();await loadPosts();renderMarkers();softRender()},500);
 S.ch=sb.channel('beef-live').on('postgres_changes',{event:'*',schema:'public',table:'live_locations'},d).on('postgres_changes',{event:'*',schema:'public',table:'friendships'},d).on('postgres_changes',{event:'*',schema:'public',table:'map_posts'},d).on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles'},d).subscribe()}
 function debounce(f,ms){var t;return function(){clearTimeout(t);t=setTimeout(f,ms)}}
@@ -253,7 +302,7 @@ S.map.on('click',function(e){
 if(S.pickHome){S.pendingHome={lat:e.latlng.lat,lng:e.latlng.lng};renderMarkers();render()}
 else if(S.postPick){S.pdraft.lat=e.latlng.lat;S.pdraft.lng=e.latlng.lng;S.pdraft.picked=true;S.postPick=false;S.pdraftHide=false;render()}})}
 function mkIcon(html){return L.divIcon({className:'',html:html,iconSize:[0,0],iconAnchor:[0,0]})}
-function dogMarker(lat,lng,p,walking){var ds=dogsOf(p).slice(0,3),a='';if(!ds.length)ds=[{ear:0,spotted:false}];ds.forEach(function(d){a+=dog(d.ear,d.spotted,walking?48:42)});
+function dogMarker(lat,lng,p,walking){var ds=dogsOf(p).slice(0,3),a='';if(!ds.length)ds=[{ear:0,spotted:false}];ds.forEach(function(d){a+=dogSvg(lookOf(d),walking?48:42)});
 var h='<div class="mk'+(walking?' wk':'')+'"><div class="av">'+a+'</div><span>'+esc(dn(p))+(walking?' · walking':'')+'</span></div>';L.marker([lat,lng],{icon:mkIcon(h),keyboard:false,interactive:false}).addTo(S.layer)}
 function renderMarkers(){if(!S.map||!S.me)return;S.layer.clearLayers();
 var mh=S.homes[S.uid];
@@ -301,7 +350,7 @@ if(S.postPick)h+='<div class="ov" style="'+cs+';'+T+';display:flex;align-items:c
 else if(S.walking)h+='<div class="ov" style="'+cs+';'+T+';display:flex;align-items:center;gap:12px"><div style="flex:1"><div class="nm">Walking with '+esc(dn(S.me))+'</div><div class="g">Your friends can see where you are.</div></div><button class="bt sm" data-act="stopWalk">Stop</button></div>';
 else if(S.loc==='denied'||S.loc==='error'||S.loc==='unsupported')h+='<div class="ov" style="'+cs+';'+T+'"><div class="nm">Location is off</div><p class="g" style="margin:2px 0 8px">BEEF needs your location to track walks. Allow location for this page in your browser settings. It only works on https pages.</p><button class="bt sm" data-act="askLoc">Try again</button></div>';
 if(S.pickHome){var pd=S.pendingHome;h+='<div class="ov" style="'+cs+';'+B+'"><div class="nm" style="font-size:17px">'+(pd?'Home here?':'Move your home')+'</div><p class="g" style="margin:4px 0 10px">'+(pd?'Tap somewhere else to move the pin, or set it as home.':'Tap the map to drop the pin on your dogs\' home, or use where you are now. Only your friends can see it.')+'</p><div style="display:flex;gap:8px"><button class="bt out w" data-act="homeHere"'+(S.pos?'':' disabled')+'>Use my location</button><button class="bt w" data-act="setHome"'+(pd?'':' disabled')+'>Set as home</button></div><button data-act="cancelHome" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;width:100%;height:36px;margin-top:4px">Cancel</button></div>'}
-else if(!S.friends.length&&!S.postPick)h+='<div class="ov" style="'+cs+';'+B+'"><div class="nm" style="font-size:16px">No friends yet</div><p class="g" style="margin:2px 0 10px">Invite a friend to see their dogs on the map. When they go for a walk, you can follow along.</p><div style="display:flex;gap:8px"><button class="bt w" data-act="invite">Invite a friend</button><button class="bt out w" data-act="goFriends">Find by username</button></div></div>';
+else if(S.nudge&&!S.friends.length&&!S.postPick)h+='<div class="ov" style="'+cs+';'+B+'"><button data-act="nudgeX" aria-label="Close" style="position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:none;color:#5C5C5C;font-size:20px;cursor:pointer"><i class="ti ti-x" aria-hidden="true"></i></button><div class="nm" style="font-size:16px;padding-right:30px">No friends yet</div><p class="g" style="margin:2px 0 10px">Invite a friend to see their dogs on the map. When they go for a walk, you can follow along.</p><div style="display:flex;gap:8px"><button class="bt w" data-act="invite">Invite a friend</button><button class="bt out w" data-act="goFriends">Find by username</button></div></div>';
 return h}
 function friendsScr(){var h=head('Friends','Dogs you hang out with','<button class="bt sm" data-act="addToggle">Add friend</button>');
 if(S.addOpen)h+='<div class="tint" style="margin-top:10px"><div class="g" style="color:#111">Enter their BEEF username</div><input class="in" style="margin-top:6px" data-m="fn" autocapitalize="none" placeholder="username" value="'+esc(S.f.fn||'')+'"><div style="display:flex;gap:8px;margin-top:8px"><button class="bt w" data-act="addFriend">Send request</button><button class="bt out w" data-act="addToggle">Cancel</button></div></div>';
@@ -311,13 +360,13 @@ if(!S.friends.length)h+='<div class="tint" style="margin-top:10px;text-align:cen
 S.friends.forEach(function(f){var w=isWalkingNow(f.p);h+='<div class="card" style="cursor:pointer" data-act="focus" data-v="'+f.p.id+'">'+av(f.p,52)+'<div style="flex:1"><div class="nm">'+esc(dn(f.p))+'</div><div class="g">@'+esc(f.p.username)+' · <span style="color:'+(w?'#D6001C':'#5C5C5C')+';font-weight:'+(w?700:400)+'">'+(w?'Walking now':'At home')+'</span></div></div><button class="bt out sm" aria-label="Remove friend" data-act="unfriend" data-v="'+f.fid+'"><i class="ti ti-user-minus" aria-hidden="true"></i></button></div>'});
 if(S.outgoing.length){h+='<div style="font-weight:700;margin:14px 0 0;color:#111">Sent requests</div>';S.outgoing.forEach(function(r){h+='<div class="card">'+av(r.p,40)+'<div style="flex:1"><div class="nm">@'+esc(r.p.username)+'</div><div class="g">Waiting for an answer</div></div><button class="bt out sm" data-act="unfriend" data-v="'+r.fid+'">Cancel</button></div>'})}
 return h}
-function dogForm(){var e=S.ed;return '<div class="card" style="display:block"><div style="font-weight:700;color:#111">'+(e.id?'Edit dog':'Add a dog')+'</div><input class="in" data-e="name" maxlength="40" placeholder="Name" value="'+esc(e.name)+'"><div style="display:flex;gap:8px"><input class="in" data-e="breed" maxlength="40" placeholder="Breed" value="'+esc(e.breed)+'"><input class="in" style="width:42%" data-e="age" maxlength="20" placeholder="Age" value="'+esc(e.age)+'"></div>'+swatches(e.ear,e.spotted,'ed-ear',40)+'<label style="display:flex;gap:8px;margin-top:10px;color:#111"><input type="checkbox" data-act="spot" '+(e.spotted?'checked':'')+'> Spotted face</label><div style="display:flex;gap:8px;margin-top:10px"><button class="bt w" data-act="saveDog">Save</button>'+(e.id&&dogsOf(S.me).length>1?'<button class="bt out w" data-act="delDog">Remove</button>':'')+'<button class="bt out w" data-act="panel" data-v="">Cancel</button></div></div>'}
+function dogForm(){var e=S.ed;return '<div class="card" style="display:block"><div style="font-weight:700;color:#111">'+(e.id?'Edit dog':'Add a dog')+'</div><input class="in" data-e="name" maxlength="40" placeholder="Name" value="'+esc(e.name)+'"><div style="display:flex;gap:8px"><input class="in" data-e="breed" maxlength="40" placeholder="Breed" value="'+esc(e.breed)+'"><input class="in" style="width:42%" data-e="age" maxlength="20" placeholder="Age" value="'+esc(e.age)+'"></div>'+designer(e,'ed')+'<div style="display:flex;gap:8px;margin-top:10px"><button class="bt w" data-act="saveDog">Save</button>'+(e.id&&dogsOf(S.me).length>1?'<button class="bt out w" data-act="delDog">Remove</button>':'')+'<button class="bt out w" data-act="panel" data-v="">Cancel</button></div></div>'}
 function profileScr(){var m=S.me,ds=dogsOf(m);
-var h=head('Profile')+'<div class="tint" style="margin-top:12px;text-align:center;padding:16px"><div style="display:flex;justify-content:center">'+ds.slice(0,4).map(function(d,i){return '<div style="margin-left:'+(i?'-18px':'0')+'">'+dog(d.ear,d.spotted,ds.length>1?72:92)+'</div>'}).join('')+'</div><div style="font-weight:700;font-size:19px;color:#111;margin-top:4px">'+esc(dn(m))+'</div><div class="g">@'+esc(m.username)+' · '+ds.length+(ds.length===1?' dog':' dogs')+'</div></div>';
+var h=head('Profile')+'<div class="tint" style="margin-top:12px;text-align:center;padding:16px"><div style="display:flex;justify-content:center">'+ds.slice(0,4).map(function(d,i){return '<div style="margin-left:'+(i?'-18px':'0')+'">'+dogSvg(lookOf(d),ds.length>1?72:92)+'</div>'}).join('')+'</div><div style="font-weight:700;font-size:19px;color:#111;margin-top:4px">'+esc(dn(m))+'</div><div class="g">@'+esc(m.username)+' · '+ds.length+(ds.length===1?' dog':' dogs')+'</div></div>';
 if(S.walking)h+='<div class="tint" style="margin-top:12px;display:flex;align-items:center;gap:12px"><div style="flex:1"><div class="nm">Walking now</div><div class="g">Friends can see you live.</div></div><button class="bt" data-act="stopWalk">Stop walking</button></div>';
 else h+='<button class="bt w" style="margin-top:12px;height:54px;font-size:16px" data-act="startWalk"><i class="ti ti-walk" style="font-size:22px" aria-hidden="true"></i>Start walking</button><p class="g" style="margin:6px 0 0;text-align:center">Your friends only see where you are while you are walking. Otherwise your dogs are at home.</p>';
 h+='<div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 0"><div style="font-weight:700;font-size:17px;color:#111">My dogs</div>'+(ds.length<10?'<button class="bt out sm" data-act="panel" data-v="dog:new">Add dog</button>':'')+'</div>';
-ds.forEach(function(d){if(S.panel==='dog:'+d.id){h+=dogForm();return}h+='<div class="card">'+dog(d.ear,d.spotted,48)+'<div style="flex:1"><div class="nm">'+esc(d.name)+'</div><div class="g">'+esc([d.breed,d.age].filter(Boolean).join(' · ')||'No breed or age yet')+'</div></div><button class="bt out sm" data-act="panel" data-v="dog:'+d.id+'">Edit</button></div>'});
+ds.forEach(function(d){if(S.panel==='dog:'+d.id){h+=dogForm();return}h+='<div class="card">'+dogSvg(lookOf(d),48)+'<div style="flex:1"><div class="nm">'+esc(d.name)+'</div><div class="g">'+esc([d.breed,d.age].filter(Boolean).join(' · ')||'No breed or age yet')+'</div></div><button class="bt out sm" data-act="panel" data-v="dog:'+d.id+'">Edit</button></div>'});
 if(S.panel==='dog:new')h+=dogForm();
 if(S.panel==='user')h+='<div style="margin-top:10px"><div class="g">Username (friends find you with this)</div><input class="in" style="margin-top:4px" data-m="pu" maxlength="20" autocapitalize="none" value="'+esc(S.f.pu||'')+'"><div style="display:flex;gap:8px;margin-top:8px"><button class="bt w" data-act="saveUser">Save</button><button class="bt out w" data-act="panel" data-v="">Cancel</button></div></div>';
 else h+='<div class="row" style="margin-top:6px;font-size:14px;font-weight:400" data-act="panel" data-v="user"><span class="g" style="flex:1;font-size:14px">Username</span><span style="font-weight:700">@'+esc(m.username)+'</span><i class="ti ti-chevron-right" style="color:#D6001C" aria-hidden="true"></i></div>';
@@ -379,6 +428,7 @@ if(a==='homeHere'){if(S.pos)return saveHome(S.pos.lat,S.pos.lng);return}
 if(a==='homeHereNow'){if(!S.pos)await askLocation();if(S.pos)return saveHome(S.pos.lat,S.pos.lng);return toast('Allow location first')}
 if(a==='changeHome'){S.pickHome=true;S.pendingHome=null;S.tab='map';S.sub=null;renderMarkers();render();return}
 if(a==='cancelHome'){S.pickHome=false;S.pendingHome=null;renderMarkers();render();return}
+if(a==='nudgeX'){S.nudge=false;render();scheduleNudge();return}
 if(a==='invite'){var txt='Join me on BEEF, the app for dogs. My username is @'+S.me.username;try{if(navigator.share)await navigator.share({title:'BEEF',text:txt,url:location.href.split('#')[0]});else{await navigator.clipboard.writeText(txt+' '+location.href.split('#')[0]);toast('Invite copied. Paste it in a message.')}}catch(e){}return}
 if(a==='goFriends'){S.tab='friends';S.addOpen=true;render();return}
 if(a==='addToggle'){S.addOpen=!S.addOpen;render();return}
@@ -391,13 +441,13 @@ if(a==='dec'||a==='unfriend'){await sb.from('friendships').delete().eq('id',v);a
 if(a==='focus'){var p=S.P[v];if(p)focusFriend(p);return}
 if(a==='panel'){S.panel=v||null;
 if(v==='user')S.f.pu=S.me.username;
-else if(v==='dog:new')S.ed={id:null,name:'',breed:'',age:'',ear:0,spotted:false};
-else if(v&&v.indexOf('dog:')===0){var d=dogsOf(S.me).filter(function(x){return x.id===v.slice(4)})[0];S.ed=d?{id:d.id,name:d.name,breed:d.breed,age:d.age,ear:d.ear,spotted:d.spotted}:null}
+else if(v==='dog:new')S.ed={id:null,name:'',breed:'',age:'',look:defLook()};
+else if(v&&v.indexOf('dog:')===0){var d=dogsOf(S.me).filter(function(x){return x.id===v.slice(4)})[0];S.ed=d?{id:d.id,name:d.name,breed:d.breed,age:d.age,look:JSON.parse(JSON.stringify(lookOf(d)))}:null}
 render();return}
 if(a==='ear'){S.ed.ear=+v;render();return}
 if(a==='spot'){S.ed.spotted=!S.ed.spotted;render();return}
 if(a==='saveDog'){var e=S.ed,nm=(e.name||'').trim();if(!nm)return toast('Give your dog a name');
-var row={owner:S.uid,name:nm,breed:(e.breed||'').trim(),age:(e.age||'').trim(),ear:e.ear,spotted:e.spotted};
+var row={owner:S.uid,name:nm,breed:(e.breed||'').trim(),age:(e.age||'').trim(),ear:0,spotted:false,look:e.look};
 var rr=e.id?await sb.from('dogs').update(row).eq('id',e.id):await sb.from('dogs').insert(row);if(rr.error)return toast(rr.error.message);
 await loadDogs();S.panel=null;renderMarkers();render();return}
 if(a==='delDog'){if(!confirm('Remove this dog?'))return;await sb.from('dogs').delete().eq('id',S.ed.id);await loadDogs();S.panel=null;renderMarkers();render();return}
@@ -444,6 +494,14 @@ ph.addEventListener('input',function(e){var d=e.target.dataset;if(!d)return;if(d
 ph.addEventListener('change',function(e){if(e.target.id==='vf'&&e.target.files[0]){S.pop={file:e.target.files[0]};render()}
 if(e.target.id==='pf'&&e.target.files[0]&&S.pdraft){S.pdraft.file=e.target.files[0];render()}});
 document.querySelectorAll('.tb').forEach(function(b){b.addEventListener('click',async function(){S.tab=b.dataset.tab;S.sub=null;S.panel=null;S.postPick=false;S.pdraftHide=false;render();if(S.tab==='dog'||S.tab==='profile'){await loadClips();render()}if(S.tab==='friends'){await loadSocial();render()}})});
+function dzTarget(k){return k==='ed'?S.ed:(S.OB&&S.OB.dogs[+k])}
+document.addEventListener('click',function(e){var z=e.target.closest('[data-dz]');if(!z)return;var d=dzTarget(z.dataset.k);if(!d)return;var f=z.dataset.dz,v=z.dataset.v;
+if(f==='tongue')d.look.tongue=!d.look.tongue;else if(f==='patch')d.look.patch=+v;else d.look[f]=v;
+if(z.dataset.k==='ed')render();else renderOnb()});
+document.addEventListener('input',function(e){var z=e.target.closest&&e.target.closest('[data-dzc]');if(!z)return;var d=dzTarget(z.dataset.k);if(!d)return;d.look[z.dataset.dzc]=z.value;var p=document.querySelector('[data-prev="'+z.dataset.k+'"]');if(p)p.innerHTML=dogSvg(d.look,84)});
+document.addEventListener('change',async function(e){var z=e.target.closest&&e.target.closest('[data-dzphoto]');if(!z||!z.files[0])return;var k=z.dataset.dzphoto,d=dzTarget(k);if(!d)return;
+try{var r=await analyzePhoto(z.files[0]);Object.assign(d.look,r);toast('Character made from your photo. Adjust it below if you like.')}catch(err){toast('Could not read that photo')}
+if(k==='ed')render();else renderOnb()});
 window.addEventListener('resize',function(){if(S.map)S.map.invalidateSize();if(S.obMap)S.obMap.invalidateSize()});
 window.addEventListener('pagehide',function(){if(S.walking)sb.from('live_locations').delete().eq('user_id',S.uid)});
 (async function(){var r=await sb.auth.getSession();if(r.data.session)await enter(r.data.session.user);else showAuth()})();
