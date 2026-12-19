@@ -15,10 +15,10 @@
 html,body{margin:0;height:100%}
 body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
 .ph{position:relative;width:390px;max-width:100vw;height:min(844px,100dvh);background:#fff;border:1px solid #DDD;border-radius:28px;overflow:hidden;color:#111;font-size:14px;line-height:1.4}
-@media (max-width:430px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}body{display:block;min-height:0}.ph{position:fixed;inset:0;width:100%;max-width:none;height:auto;border:0;border-radius:0;overflow:visible;background:#E8E8E8}#map{position:fixed;left:0;right:0;top:0;bottom:auto;height:100vh;height:100lvh;min-height:100%}html,body{background:#E8E8E8}}
-#map{position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;background:#F6F6F6}
+@media (max-width:430px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}body{display:block;min-height:0}.ph{position:fixed;inset:0;width:100%;max-width:none;height:auto;border:0;border-radius:0;overflow:visible;background:#E8E8E8}#map{position:fixed;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom))}html,body{background:#E8E8E8}}
+#map{position:absolute;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:0;background:#F6F6F6}
 .leaflet-container{font:inherit}
-#scr{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 100px;z-index:1;background:#fff}
+#scr{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));z-index:1;background:#fff}
 #scr.mapmode{background:transparent;pointer-events:none;overflow:hidden;padding:0}
 #scr.mapmode .ov{pointer-events:auto}
 .ph h1{font-size:28px;font-weight:700;margin:0;color:#111}
@@ -38,11 +38,11 @@ body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 .tint{background:#FCEBED;border-radius:16px;padding:12px}
 .chip{height:34px;padding:0 14px;border-radius:8px;border:1.5px solid #D6001C;background:#fff;color:#D6001C;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .chip.on{background:#D6001C;color:#fff}
-#bar{position:absolute;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));height:60px;border-radius:30px;background:rgba(255,255,255,.93);border:1px solid #E6E6E6;display:flex;align-items:center;padding:0 4px;gap:1px;box-shadow:0 6px 20px rgba(0,0,0,.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:5}
-.tb{flex:1;height:50px;border:0;border-radius:25px;background:transparent;color:#D6001C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font:inherit;font-size:11px;font-weight:700;cursor:pointer;padding:0}
-.tb i{font-size:20px}.tb span{color:#444}
-.tb:hover{background:#FCEBED}.tb.on,.tb.on:hover{background:#D6001C;color:#fff}.tb.on span{color:#fff}
-.sep{width:1px;height:26px;background:#E4E4E4;margin:0 3px}
+#bar{position:absolute;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);background:#fff;border-top:1px solid #E6E6E6;display:flex;align-items:center;gap:0;z-index:5}
+.tb{flex:1;height:56px;border:0;border-radius:0;background:transparent;color:#111;display:flex;align-items:center;justify-content:center;font:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.tb i{font-size:28px}.tb span{display:none}
+.tb.on{color:#D6001C}.tb:active i{transform:scale(.9)}
+.sep{display:none}
 .row{display:flex;align-items:center;gap:14px;height:56px;border-bottom:1px solid #F0F0F0;cursor:pointer;color:#111;font-weight:700;font-size:16px}
 .row i.l{width:36px;height:36px;border-radius:50%;background:#FCEBED;color:#D6001C;display:flex;align-items:center;justify-content:center;font-size:18px}
 #pop{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(255,255,255,.82);display:none;align-items:flex-end;padding:12px;z-index:6}
@@ -91,12 +91,12 @@ body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 <div id="map"></div>
 <div id="scr"></div>
 <nav id="bar" aria-label="Main">
-<button class="tb" data-tab="map"><i class="ti ti-map" aria-hidden="true"></i><span>Map</span></button>
-<button class="tb" data-tab="friends"><i class="ti ti-users" aria-hidden="true"></i><span>Friends</span></button>
-<button class="tb" data-tab="profile"><i class="ti ti-user" aria-hidden="true"></i><span>Profile</span></button>
-<button class="tb" data-tab="dog"><i class="ti ti-home-heart" aria-hidden="true"></i><span>Dog house</span></button>
+<button class="tb" data-tab="map" aria-label="Map"><i class="ti ti-map" aria-hidden="true"></i><span>Map</span></button>
+<button class="tb" data-tab="friends" aria-label="Friends"><i class="ti ti-users" aria-hidden="true"></i><span>Friends</span></button>
+<button class="tb" data-tab="profile" aria-label="Profile"><i class="ti ti-user" aria-hidden="true"></i><span>Profile</span></button>
+<button class="tb" data-tab="dog" aria-label="Dog house"><i class="ti ti-home-heart" aria-hidden="true"></i><span>Dog house</span></button>
 <div class="sep"></div>
-<button class="tb" data-tab="menu" style="flex:0 0 46px" aria-label="Menu"><i class="ti ti-menu-2" aria-hidden="true"></i></button>
+<button class="tb" data-tab="menu" aria-label="Menu"><i class="ti ti-menu-2" aria-hidden="true"></i></button>
 </nav>
 <div id="pop"></div>
 <div id="auth"></div>
@@ -554,7 +554,7 @@ S.me.walking=false;S.walking=false;delete S.live[S.uid];unlock();renderMarkers()
 document.addEventListener('visibilitychange',function(){if(!document.hidden){if(S.walking&&!S.wl)lock();if(S.uid&&S.started)refreshAll()}});
 
 /* ---------- screens ---------- */
-function mapScr(){var cs='position:absolute;left:12px;right:12px;background:#fff;border:1px solid #E6E6E6;border-radius:22px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.12)',T='top:calc(64px + env(safe-area-inset-top))',B='bottom:calc(82px + env(safe-area-inset-bottom))';
+function mapScr(){var cs='position:absolute;left:12px;right:12px;background:#fff;border:1px solid #E6E6E6;border-radius:22px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.12)',T='top:calc(64px + env(safe-area-inset-top))',B='bottom:calc(68px + env(safe-area-inset-bottom))';
 var h='<div class="ov" style="position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.93);border:1px solid #E6E6E6;display:flex;align-items:center;gap:9px"><img src="'+LOGO_PAW+'" alt="" style="height:24px"><img src="'+LOGO_WORD+'" alt="BEEF" style="height:17px"></div>';
 if(!S.pickHome&&!S.postPick)h+='<button class="bt ov" style="position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));height:44px" data-act="newPost"><i class="ti ti-map-pin-plus" style="font-size:18px" aria-hidden="true"></i>New post</button>';
 if(S.postPick)h+='<div class="ov" style="'+cs+';'+T+';display:flex;align-items:center;gap:12px"><div style="flex:1"><div class="nm">Place your post</div><div class="g">Tap the map where it should go.</div></div><button class="bt out sm" data-act="cancelPick">Cancel</button></div>';
