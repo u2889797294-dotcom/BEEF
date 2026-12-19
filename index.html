@@ -177,14 +177,14 @@ function swatches(cur,spot,act,size){var h='<div style="display:flex;gap:8px;mar
 function showAuth(){var m=S.authMode==='signup',st=S.as||1,u=S.f.au||'';authEl.style.display='flex';
 var h=logoBlock()+'<p class="g" style="text-align:center;margin:0 0 18px">A social app for dogs</p><div class="dots" style="justify-content:center;margin-bottom:14px"><b class="on"></b><b class="'+(st===2?'on':'')+'"></b></div>';
 if(st===1){h+='<div style="font-weight:700;font-size:20px;color:#111">'+(m?'Pick a username':'Welcome back')+'</div><p class="g" style="margin:2px 0 0">'+(m?'Friends find you with this. Letters, numbers and underscores.':'Enter your username or email.')+'</p><input class="in" id="au" autocapitalize="none" autocorrect="off" autocomplete="username" placeholder="'+(m?'Username':'Username or email')+'" value="'+esc(u)+'"><div class="err" id="aerr"></div><button class="bt w" id="anext" style="margin-top:6px">Next</button><div class="g" style="text-align:center;margin:12px 0">or</div><button class="bt out w" id="agoogle"><i class="ti ti-brand-google" aria-hidden="true"></i>'+(m?'Sign up with Google':'Continue with Google')+'</button><button id="aswap" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;height:40px">'+(m?'I already have an account':'Create an account')+'</button>'}
-else{h+='<div style="font-weight:700;font-size:20px;color:#111">'+(m?'Create a password':'Enter your password')+'</div><p class="g" style="margin:2px 0 0">For <b style="color:#111">'+esc(u)+'</b></p><input class="in" id="ap" type="password" autocomplete="'+(m?'new-password':'current-password')+'" placeholder="'+(m?'Password (at least 6 characters)':'Password')+'">'+(m?'<input class="in" id="ap2" type="password" autocomplete="new-password" placeholder="Repeat the password">':'')+'<div class="err" id="aerr"></div><button class="bt w" id="ago" style="margin-top:6px">'+(m?'Create account':'Log in')+'</button><button id="aback" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;height:40px">Back</button>'}
+else{h+='<div style="font-weight:700;font-size:20px;color:#111">'+(m?'Create a password':'Enter your password')+'</div><p class="g" style="margin:2px 0 0">For <b style="color:#111">'+esc(u)+'</b></p><input class="in" id="ap" type="password" autocomplete="'+(m?'new-password':'current-password')+'" placeholder="'+(m?'Password (at least 6 characters)':'Password')+'">'+(m?'<input class="in" id="ap2" type="password" autocomplete="new-password" placeholder="Repeat the password"><input class="in" id="aem" type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="email" placeholder="Your email" value="'+esc(S.f.em||'')+'"><p class="g" style="margin:6px 0 0">We send a 4-digit code to this address to check that it is yours.</p>':'')+'<div class="err" id="aerr"></div><button class="bt w" id="ago" style="margin-top:6px">'+(m?'Create account':'Log in')+'</button><button id="aback" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;margin-top:12px;height:40px">Back</button>'}
 authEl.innerHTML=h;
 if(st===1){document.getElementById('anext').onclick=authNext;document.getElementById('agoogle').onclick=googleAuth;
 document.getElementById('aswap').onclick=function(){S.authMode=m?'login':'signup';S.as=1;showAuth()};
 document.getElementById('au').onkeydown=function(e){if(e.key==='Enter')authNext()}}
 else{document.getElementById('ago').onclick=doAuth;document.getElementById('aback').onclick=function(){S.as=1;showAuth()};
 document.getElementById('ap').onkeydown=function(e){if(e.key==='Enter'&&!document.getElementById('ap2'))doAuth()};
-var p2=document.getElementById('ap2');if(p2)p2.onkeydown=function(e){if(e.key==='Enter')doAuth()}}}
+var p2=document.getElementById('ap2');if(p2)p2.onkeydown=function(e){if(e.key==='Enter')doAuth()};var em=document.getElementById('aem');if(em)em.onkeydown=function(e){if(e.key==='Enter')doAuth()}}}
 function authNext(){var m=S.authMode==='signup',raw=document.getElementById('au').value.trim().toLowerCase().replace(/^@/,''),er=document.getElementById('aerr');S.f.au=raw;
 if(m&&!/^[a-z0-9_]{3,20}$/.test(raw)){er.textContent='Username: 3 to 20 letters, numbers or underscores.';return}
 if(!m&&!raw){er.textContent='Enter your username or email.';return}
@@ -192,11 +192,12 @@ S.as=2;showAuth();setTimeout(function(){var p=document.getElementById('ap');if(p
 async function doAuth(){var m=S.authMode==='signup',raw=S.f.au,p=document.getElementById('ap').value,p2=document.getElementById('ap2'),er=document.getElementById('aerr'),b=document.getElementById('ago');er.textContent='';
 if(p.length<6){er.textContent='Password must be at least 6 characters.';return}
 if(m&&p2&&p2.value!==p){er.textContent='The passwords do not match.';return}
+var emEl=document.getElementById('aem'),realEmail='';if(m){realEmail=(emEl?emEl.value:'').trim().toLowerCase();S.f.em=realEmail;if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(realEmail)){er.textContent='Enter a valid email address.';return}}
 b.disabled=true;b.textContent='One moment…';
 try{if(m){var r=await sb.rpc('beef_signup',{p_username:raw,p_password:p});if(r.error)throw r.error}
 var email=raw.indexOf('@')>=0?raw:raw+'@users.beef.app';
 var s=await sb.auth.signInWithPassword({email:email,password:p});if(s.error)throw s.error;
-authEl.style.display='none';await enter(s.data.user)}
+if(m)S.pendingEmail=realEmail;authEl.style.display='none';await enter(s.data.user)}
 catch(e){var msg=e.message||'Something went wrong';if(/invalid login/i.test(msg))msg='Wrong username or password.';if(/already|duplicate|taken/i.test(msg)&&m){msg='That username is taken. Go back and pick another.'}er.textContent=msg;b.disabled=false;b.textContent=m?'Create account':'Log in'}}
 async function googleAuth(){var er=document.getElementById('aerr');er.textContent='';
 if(location.protocol==='file:'){er.textContent='Google login needs BEEF to be opened from its web address (https), not from a file.';return}
@@ -210,11 +211,14 @@ function COUNTRIES(){return CC.map(function(c){return {c:c,n:countryName(c)}}).s
 function defCountry(){var r=((navigator.language||'').split('-')[1]||'').toUpperCase();return CC.indexOf(r)>=0?r:''}
 
 function newDog(){return {name:'',breed:'',age:'',look:defLook()}}
-function startOnboarding(){var need=S.me.password_set===false;
-S.OB={needPw:need,steps:(need?['pw']:[]).concat(['dogs','place']),i:0,pw1:'',pw2:'',username:S.me.username,dogs:[newDog()],loc:null,err:'',q:'',country:defCountry(),region:'',city:'',street:'',cityq:'',streetq:'',hn:'',pl:null,st:null,idx:null,nums:null,hnHint:'',hsel:-1};renderOnb()}
+async function startOnboarding(){var need=S.me.password_set===false,needV=S.me.email_verified!==true&&S.provider!=='google';
+var ve=S.pendingEmail||'';if(needV&&!ve){try{var ue=await sb.from('user_emails').select('email').eq('user_id',S.uid).maybeSingle();if(ue.data&&ue.data.email)ve=ue.data.email}catch(e){}}
+S.OB={needV:needV,vemail:ve,vsent:false,vcode:'',vbusy:false,steps:(needV?['verify']:[]).concat(need?['pw']:[]).concat(['dogs','place']),needPw:need,i:0,pw1:'',pw2:'',username:S.me.username,dogs:[newDog()],loc:null,err:'',q:'',country:defCountry(),region:'',city:'',street:'',cityq:'',streetq:'',hn:'',pl:null,st:null,idx:null,nums:null,hnHint:'',hsel:-1};renderOnb();if(needV&&ve)obSend(true)}
 function obHead(){var o=S.OB,h='<div class="step">'+logoBlock().replace('margin-bottom:6px','margin:0')+'<div class="dots">';o.steps.forEach(function(s,i){h+='<b class="'+(i<=o.i?'on':'')+'"></b>'});return h+'</div></div>'}
 function renderOnb(){var sc=onbEl.scrollTop,o=S.OB,k=o.steps[o.i],h=obHead();onbEl.style.display='flex';
 if(S.obMap){S.obMap.remove();S.obMap=null;S.obMarker=null}
+if(k==='verify'){if(o.vsent){h+='<h2>Check your email</h2><p class="g" style="margin:4px 0 0">We sent a 4-digit code to <b style="color:#111">'+esc(o.vemail)+'</b>. It can take a minute. Look in spam too.</p><input class="in" data-ob="vcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000" value="'+esc(o.vcode)+'" style="font-size:34px;font-weight:800;letter-spacing:14px;text-align:center;height:72px"><div class="err">'+esc(o.err)+'</div><button class="bt w" style="margin-top:8px" data-oact="vverify"'+(o.vbusy?' disabled':'')+'>'+(o.vbusy?'Checking…':'Verify')+'</button><div style="display:flex;gap:16px;margin-top:12px"><button type="button" data-oact="vsend" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;padding:8px 0">Send a new code</button><button type="button" data-oact="vchange" style="border:0;background:none;color:#D6001C;font:inherit;font-weight:700;cursor:pointer;padding:8px 0">Change email</button></div>'}
+else{h+='<h2>Verify your email</h2><p class="g" style="margin:4px 0 0">We send a 4-digit code to check that the address is yours.</p><input class="in" data-ob="vemail" type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="email" placeholder="Your email" value="'+esc(o.vemail)+'"><div class="err">'+esc(o.err)+'</div><button class="bt w" style="margin-top:8px" data-oact="vsend"'+(o.vbusy?' disabled':'')+'>'+(o.vbusy?'Sending…':'Send code')+'</button>'}}
 if(k==='pw'){h+='<h2>Create a password</h2><p class="g" style="margin:4px 0 0">You signed in with Google. Choose a password too, so you can also log in with your email and password.</p><input class="in" type="password" autocomplete="new-password" data-ob="pw1" placeholder="Password (at least 6 characters)" value="'+esc(o.pw1)+'"><input class="in" type="password" autocomplete="new-password" data-ob="pw2" placeholder="Repeat the password" value="'+esc(o.pw2)+'"><div class="err">'+esc(o.err)+'</div><button class="bt w" style="margin-top:8px" data-oact="next">Next</button>'}
 if(k==='dogs'){h+='<h2>Your dogs</h2><p class="g" style="margin:4px 0 0">Tell us who is on the walks.</p>';
 if(o.needPw)h+='<div style="margin-top:12px;font-weight:700;color:#111">Your username</div><p class="g" style="margin:0">Friends find you with this.</p><input class="in" style="margin-top:4px" data-ob="username" autocapitalize="none" maxlength="20" value="'+esc(o.username)+'">';
@@ -410,6 +414,20 @@ async function revNow(){var o=S.OB;if(!o||!o.loc)return;var el=document.getEleme
 try{var j=await jget('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat='+l.lat+'&lon='+l.lng);if(!S.OB||!S.OB.loc||S.OB.loc.lat+','+S.OB.loc.lng!==tag)return;
 var a=j.address||{},line=lbl([a.road?a.road+(a.house_number?' '+a.house_number:''):(j.name||''),a.suburb||a.neighbourhood||a.village||a.town||a.city,a.municipality||a.county,a.country]);
 el.innerHTML=line?'Pin is at <b style="color:#111">'+esc(line)+'</b>':'Pin is set. No street name found here.'}catch(e){el.textContent=''}}
+
+async function fnCall(body){var ss=(await sb.auth.getSession()).data.session;if(!ss)throw new Error('not_signed_in');
+var r=await fetch(SB_URL+'/functions/v1/email-code',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ss.access_token,'apikey':SB_KEY},body:JSON.stringify(body)});
+var j={};try{j=await r.json()}catch(e){}if(!r.ok||j.error)throw new Error(j.error||('http '+r.status));return j}
+function vMsg(m){return {bad_email:'That email address does not look right.',email_taken:'That email is already used by another BEEF account.',too_soon:'Wait 30 seconds before asking for a new code.',email_not_configured:'Email sending is not switched on yet. The BEEF owner needs to finish the email setup.',send_failed:'The email could not be sent. Check the address and try again.',wrong_code:'Wrong code. Try again.',expired:'The code has expired. Send a new one.',too_many:'Too many wrong tries. Send a new code.',no_code:'Send a code first.',bad_code:'Enter the 4 digits.',not_signed_in:'You are signed out. Log in again.'}[m]||('Something went wrong ('+m+'). Try again.')}
+async function obSend(auto){var o=S.OB;if(!o||o.vbusy)return;var em=String(o.vemail||'').trim().toLowerCase();o.err='';
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){o.err='Enter a valid email address.';return renderOnb()}
+o.vemail=em;o.vbusy=true;if(!auto||!o.vsent)renderOnb();
+try{await fnCall({action:'send',email:em});o.vsent=true;o.vcode='';o.vbusy=false;renderOnb();var ci=document.querySelector('[data-ob="vcode"]');if(ci)ci.focus();if(!auto)toast('New code sent')}
+catch(e){o.vbusy=false;var m=e.message;if(m==='too_soon'&&auto){o.vsent=true;o.vbusy=false;return renderOnb()}o.err=vMsg(m);renderOnb()}}
+async function obVerify(){var o=S.OB;if(!o||o.vbusy)return;o.err='';if(!/^\d{4}$/.test(o.vcode||'')){o.err='Enter the 4 digits.';return renderOnb()}
+o.vbusy=true;renderOnb();
+try{await fnCall({action:'verify',code:o.vcode});S.me.email_verified=true;o.vbusy=false;o.i++;renderOnb()}
+catch(e){o.vbusy=false;o.vcode='';o.err=vMsg(e.message);renderOnb();var ci=document.querySelector('[data-ob="vcode"]');if(ci)ci.focus()}}
 async function obNext(){var o=S.OB,k=o.steps[o.i];o.err='';
 if(k==='pw'){if(o.pw1.length<6){o.err='Password must be at least 6 characters.';return renderOnb()}if(o.pw1!==o.pw2){o.err='The passwords do not match.';return renderOnb()}
 var r=await sb.auth.updateUser({password:o.pw1});if(r.error){o.err=r.error.message;return renderOnb()}
@@ -427,7 +445,8 @@ var p=await sb.from('profiles').update({onboarded:true}).eq('id',S.uid);if(p.err
 S.me.onboarded=true;if(S.obMap){S.obMap.remove();S.obMap=null}onbEl.style.display='none';S.OB=null;await startApp();S.map.setView([o.loc.lat,o.loc.lng],15);toast('Welcome to BEEF')}
 onbEl.addEventListener('click',function(e){var t=e.target.closest('[data-oact]');if(!t||!S.OB)return;var a=t.dataset.oact,o=S.OB;
 if(t.tagName==='INPUT'&&a==='spot'){o.dogs[+t.dataset.i].spotted=t.checked;return renderOnb()}
-if(a==='next')return obNext();if(a==='back'){o.i--;o.err='';return renderOnb()}
+if(a==='vsend')return obSend();if(a==='vverify')return obVerify();if(a==='vchange'){o.vsent=false;o.err='';o.vcode='';return renderOnb()}
+if(a==='next')return obNext();if(a==='back'){if(o.steps[o.i-1]==='verify')return;o.i--;o.err='';return renderOnb()}
 if(a==='inc'){if(o.dogs.length<10)o.dogs.push(newDog());return renderOnb()}
 if(a==='dec'){if(o.dogs.length>1)o.dogs.pop();return renderOnb()}
 if(a==='ear'){o.dogs[+t.dataset.i].ear=+t.dataset.v;return renderOnb()}
@@ -438,13 +457,13 @@ if(a==='hnfind')return findNumber();
 if(a==='here'){askLocation().then(function(p){if(p){S.obMap.setView([p.lat,p.lng],16);setObLoc(p.lat,p.lng,false)}else document.getElementById('oberr').textContent='Location is off. Allow it in your browser settings, search, or tap the map.'});return}
 if(a==='finish')return obFinish()});
 onbEl.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.ob;if(!k||!S.OB)return;var o=S.OB;
-if(k.indexOf('d.')===0){var p=k.split('.');o.dogs[+p[1]][p[2]]=e.target.value}else{o[k]=e.target.value;placeInput(k)}});
+if(k.indexOf('d.')===0){var p=k.split('.');o.dogs[+p[1]][p[2]]=e.target.value}else if(k==='vcode'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);o.vcode=e.target.value;if(o.vcode.length===4)obVerify()}else{o[k]=e.target.value;placeInput(k)}});
 onbEl.addEventListener('keydown',function(e){if(e.key!=='Enter'||!S.OB)return;var k=e.target.dataset&&e.target.dataset.ob;if(!k)return;var o=S.OB;
 if(k==='cityq'||k==='streetq'){e.preventDefault();var kind=k==='cityq'?'city':'street',list=o['sg'+kind],done=kind==='city'?o.pl:o.st;if(list&&list.length&&!done)pickPlace(kind,0);else suggest(kind)}
-else if(k==='hn'){e.preventDefault();findNumber()}});
+else if(k==='hn'){e.preventDefault();findNumber()}else if(k==='vcode'){e.preventDefault();obVerify()}else if(k==='vemail'){e.preventDefault();obSend()}});
 
 /* ---------- start ---------- */
-async function enter(user){S.uid=user.id;
+async function enter(user){S.uid=user.id;S.provider=user.app_metadata&&user.app_metadata.provider;
 var r=await sb.from('profiles').select('*').eq('id',S.uid).single();if(r.error){toast(r.error.message);showAuth();return}
 S.me=r.data;S.P[S.uid]=S.me;
 if(!S.me.onboarded){startOnboarding();return}
