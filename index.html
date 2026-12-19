@@ -19,6 +19,7 @@ body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 #map{position:absolute;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:0;background:#F6F6F6}
 .leaflet-container{font:inherit}
 #scr{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));z-index:1;background:#fff}
+@media (display-mode: standalone){.ph::before{content:'';position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 28px);background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,0));z-index:4;pointer-events:none}}
 #scr.mapmode{background:transparent;pointer-events:none;overflow:hidden;padding:0}
 #scr.mapmode .ov{pointer-events:auto}
 .ph h1{font-size:28px;font-weight:700;margin:0;color:#111}
