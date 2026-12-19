@@ -12,13 +12,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box}
+:root{--bh:calc(56px + env(safe-area-inset-bottom) * .4)}
 html,body{margin:0;height:100%}
 body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
 .ph{position:relative;width:390px;max-width:100vw;height:min(844px,100dvh);background:#fff;border:1px solid #DDD;border-radius:28px;overflow:hidden;color:#111;font-size:14px;line-height:1.4}
-@media (max-width:430px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}body{display:block;min-height:0}.ph{position:fixed;inset:0;width:100%;max-width:none;height:auto;border:0;border-radius:0;overflow:visible;background:#fff}#map{position:fixed;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom))}html,body{background:#fff}}
-#map{position:absolute;left:0;right:0;top:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:0;background:#F6F6F6}
+@media (max-width:430px){html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}body{display:block;min-height:0}.ph{position:fixed;inset:0;width:100%;max-width:none;height:auto;border:0;border-radius:0;overflow:visible;background:#fff}#map{position:fixed;left:0;right:0;top:0;bottom:var(--bh)}html,body{background:#fff}}
+#map{position:absolute;left:0;right:0;top:0;bottom:var(--bh);z-index:0;background:#F6F6F6}
 .leaflet-container{font:inherit}
-#scr{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));z-index:1;background:#fff}
+#scr{position:absolute;left:0;right:0;top:0;bottom:0;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(var(--bh) + 20px);z-index:1;background:#fff}
 @media (display-mode: standalone){.ph::before{content:'';position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 28px);background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,0));z-index:4;pointer-events:none}}
 #scr.mapmode{background:transparent;pointer-events:none;overflow:hidden;padding:0}
 #scr.mapmode .ov{pointer-events:auto}
@@ -39,7 +40,7 @@ body{background:#F2F2F2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
 .tint{background:#FCEBED;border-radius:16px;padding:12px}
 .chip{height:34px;padding:0 14px;border-radius:8px;border:1.5px solid #D6001C;background:#fff;color:#D6001C;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .chip.on{background:#D6001C;color:#fff}
-#bar{position:absolute;left:0;right:0;bottom:0;height:calc(56px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);background:#fff;border-top:1px solid #E6E6E6;display:flex;align-items:center;gap:0;z-index:5}
+#bar{position:absolute;left:0;right:0;bottom:0;box-sizing:border-box;height:var(--bh);padding:0 6px calc(env(safe-area-inset-bottom) * .4);background:#fff;border-top:1px solid #E6E6E6;display:flex;align-items:center;gap:0;z-index:5}
 .tb{flex:1;height:56px;border:0;border-radius:0;background:transparent;color:#111;display:flex;align-items:center;justify-content:center;font:inherit;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
 .tb i{font-size:28px}.tb span{display:none}
 .tb.on{color:#D6001C}.tb:active i{transform:scale(.9)}
@@ -555,7 +556,7 @@ S.me.walking=false;S.walking=false;delete S.live[S.uid];unlock();renderMarkers()
 document.addEventListener('visibilitychange',function(){if(!document.hidden){if(S.walking&&!S.wl)lock();if(S.uid&&S.started)refreshAll()}});
 
 /* ---------- screens ---------- */
-function mapScr(){var cs='position:absolute;left:12px;right:12px;background:#fff;border:1px solid #E6E6E6;border-radius:22px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.12)',T='top:calc(64px + env(safe-area-inset-top))',B='bottom:calc(68px + env(safe-area-inset-bottom))';
+function mapScr(){var cs='position:absolute;left:12px;right:12px;background:#fff;border:1px solid #E6E6E6;border-radius:22px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.12)',T='top:calc(64px + env(safe-area-inset-top))',B='bottom:calc(var(--bh) + 12px)';
 var h='<div class="ov" style="position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.93);border:1px solid #E6E6E6;display:flex;align-items:center;gap:9px"><img src="'+LOGO_PAW+'" alt="" style="height:24px"><img src="'+LOGO_WORD+'" alt="BEEF" style="height:17px"></div>';
 if(!S.pickHome&&!S.postPick)h+='<button class="bt ov" style="position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));height:44px" data-act="newPost"><i class="ti ti-map-pin-plus" style="font-size:18px" aria-hidden="true"></i>New post</button>';
 if(S.postPick)h+='<div class="ov" style="'+cs+';'+T+';display:flex;align-items:center;gap:12px"><div style="flex:1"><div class="nm">Place your post</div><div class="g">Tap the map where it should go.</div></div><button class="bt out sm" data-act="cancelPick">Cancel</button></div>';
